@@ -36,8 +36,8 @@ fn show(shape: &Shape) {
 }
 
 fn main() {
-    let square = Square.{ side = 2.0 };
-    let circle = Circle.{ radius = 1.0 };
+    let square = Square::{ side = 2.0 };
+    let circle = Circle::{ radius = 1.0 };
     show(&square);
     show(&circle);
 }
@@ -74,7 +74,7 @@ fn twice(shape: &mut Shape) {
 }
 
 fn main() {
-    let mut square = Square.{ side = 2.0 };
+    let mut square = Square::{ side = 2.0 };
     twice(&mut square);
     println("side:", square.side);
 }
@@ -112,8 +112,8 @@ fn total(shapes: &[]&Shape) -> f64 {
 }
 
 fn main() {
-    let square = Square.{ side = 2.0 };
-    let circle = Circle.{ radius = 1.0 };
+    let square = Square::{ side = 2.0 };
+    let circle = Circle::{ radius = 1.0 };
     let shapes = [2]&Shape{ &square, &circle };
     println("total:", total(&shapes), "first:", shapes[0].Area());
 }
@@ -143,7 +143,7 @@ fn show(shape: &Shape) {
 }
 
 fn main() {
-    show(&Line.{ length = 3.0 });
+    show(&Line::{ length = 3.0 });
 }
 ```
 

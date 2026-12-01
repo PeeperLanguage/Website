@@ -54,7 +54,7 @@ fn main() {
 struct Pair { a: u64, b: u64 }
 
 fn fib(n: u32) -> u64 {
-    let mut pair = Pair.{ a = 0, b = 1 };
+    let mut pair = Pair::{ a = 0, b = 1 };
     for 0..n {
         let next = pair.a + pair.b;
         pair.a = pair.b;

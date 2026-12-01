@@ -159,7 +159,7 @@ where
 
 fn main() {
     let numbers = [3]i32{1, 2, 3};
-    println(Sum(&numbers), Double(&Square.{ side = 3.0 }));
+    println(Sum(&numbers), Double(&Square::{ side = 3.0 }));
     Repeat(3, "ab");
 }
 ```
@@ -188,6 +188,35 @@ where
 
 fn main() {
     println(Max(1, 2), Max(true, false));
+}
+```
+
+</Terminal>
+
+## Functions of generic types
+
+In `fn Box<T>::Get`, `T` names the type parameter of `Box`. A dot call gets
+that type from its receiver. For a call through the type, you can write the
+owner's type arguments before the function name, as in `Box::<i32>::Tag()`.
+A named literal in an expression uses the same type-argument spelling:
+`Box::<i32>::{ value = 7 }`.
+
+<Terminal run="auto">
+
+```peeper
+struct Box<T> { value: T }
+
+fn Box<T>::Get(&self) -> &T in self {
+    return &self.value;
+}
+
+fn Box<T>::Tag() -> i32 {
+    return 1;
+}
+
+fn main() {
+    let number = Box::<i32>::{ value = 7 };
+    println(number.Get().*, Box::<i32>::Tag());
 }
 ```
 

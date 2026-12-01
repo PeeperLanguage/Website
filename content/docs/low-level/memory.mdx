@@ -19,7 +19,7 @@ description: Allocators from the core library, and taking room for values from t
 
  | Allocator | Gives | Takes back |
  | --- | --- | --- |
- | `Heap.{}` | pieces from the program's heap | each piece, with `Free` |
+ | `Heap::{}` | pieces from the program's heap | each piece, with `Free` |
  | `Arena::New(size)` | pieces of one block, one after another | all at once, with `Reset`; `Release` frees the block |
  | `Pool::New(chunk, align, count)` | `count` chunks of one size | each chunk, with `Free` |
  | `Stack::New(size)` | pieces of one block | the newest piece first, with `Free` |
@@ -49,7 +49,7 @@ fn make(allocator: &mut memory::Allocator, x: i32) -> *Point {
 }
 
 fn main() {
-    let mut heap = memory::Heap.{};
+    let mut heap = memory::Heap::{};
     let first = make(&mut heap, 1);
     println("from the heap:", first.x, first.y);
     heap.Free(first);
@@ -78,8 +78,8 @@ import "core:memory";
 struct Point { x: i32, y: i32 }
 
 fn main() {
-    let mut point = Point.{ x = 1, y = 2 };
-    let old = memory::Replace(Point, &mut point, Point.{ x = 0, y = 0 });
+    let mut point = Point::{ x = 1, y = 2 };
+    let old = memory::Replace(Point, &mut point, Point::{ x = 0, y = 0 });
     println("old:", old, "now:", point);
 }
 ```

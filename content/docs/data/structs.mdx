@@ -5,12 +5,12 @@ description: Struct literals, moves, and other names for a type.
 
 ## Structs
 
- `struct` names a group of fields. `Name.{ field = value }` makes one, with the
+ `struct` names a group of fields. `Name::{ field = value }` makes one, with the
  fields in any order. `.{ ... }` takes the type from where the value goes.
 
 ```peeper
 struct Point { x: i32, y: i32 }
-let start = Point.{ y = 2, x = 1 };
+let start = Point::{ y = 2, x = 1 };
 let end: Point = .{ x = 4, y = 6 };
 ```
 
@@ -29,7 +29,7 @@ let end: Point = .{ x = 4, y = 6 };
 struct Point { x: i32, y: i32 }
 
 fn main() {
-    let point = Point.{ x = 1, y = 2 };
+    let point = Point::{ x = 1, y = 2 };
     let taken = point;
     println(point.x, taken.x);
 }
@@ -49,20 +49,20 @@ fn length(line: Line) -> i32 {      // takes the line, moved in
 }
 
 fn main() {
-    let start = Point.{ y = 2, x = 1 };
+    let start = Point::{ y = 2, x = 1 };
     let end: Point = .{ x = 4, y = 6 };
-    let mut line = Line.{ start = start, end = end, weight = 1.5 };
+    let mut line = Line::{ start = start, end = end, weight = 1.5 };
     line.start.x = 0;               // a field of a field
     line.weight = 2.0;
     println("line:", line);
     println("fields:", line.start.x, line.end.y, line.weight);
     println("length:", length(line));   // `line` moves; it is unset now
 
-    let mut point = Point.{ x = 1, y = 1 };
+    let mut point = Point::{ x = 1, y = 1 };
     let taken = point;              // moves `point`
-    point = Point.{ x = taken.y, y = 5 };   // set again, so usable
+    point = Point::{ x = taken.y, y = 5 };   // set again, so usable
     println("again:", point, taken);
-    println("empty:", Empty.{});
+    println("empty:", Empty::{});
 }
 ```
 
@@ -89,7 +89,7 @@ fn main() {
     let limit: Meters = 40;
     let half: Meters = 21;
     let whole: i32 = double(half);  // a `Distance` is an `i32`
-    let home: Origin = Point.{ x = 0, y = whole };
+    let home: Origin = Point::{ x = 0, y = whole };
     println("whole:", whole, "over limit:", whole > limit, "home:", home);
 }
 ```

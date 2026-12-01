@@ -6,9 +6,9 @@ fn length(line: Line) -> i32 {      // takes the line, moved in
 }
 
 fn main() {
-    let start = Point.{ y = 2, x = 1 };
+    let start = Point::{ y = 2, x = 1 };
     let end: Point = .{ x = 4, y = 6 };
-    let line = Line.{ start = start, end = end };
+    let line = Line::{ start = start, end = end };
     println("from:", line.start.x, line.start.y, "to:", line.end.x, line.end.y);
     println("length:", length(line));   // `line` moves; it is unset now
 }

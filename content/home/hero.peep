@@ -5,7 +5,7 @@ fn distance(a: &Point, b: &Point) -> i32 {
 }
 
 fn main() {
-    let start = Point.{ x = 1, y = 2 };
+    let start = Point::{ x = 1, y = 2 };
     let end: Point = .{ x = 4, y = 6 };
     println("distance:", distance(&start, &end));
 }
