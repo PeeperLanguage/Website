@@ -34,25 +34,40 @@ export interface CheckRequest {
   id: number;
   files: Record<string, string>;
   run?: boolean; // run the program too, if the check lets it start
-  place?: Position & { file: string }; // instead, answer hover and go to definition here
+  place?: Position & { file: string; completion?: true }; // hover and definition unless asking for completion
 }
 
 export type CheckReply =
   | { id: number; entries: Entry[]; failure?: undefined }
   | { id: number; failure: string; entries?: undefined };
 
-/**
- * What hover shows at a `place`, in Markdown, and where the name there is declared: each null when
- * nothing is there, and a declaration in a bundled library, which the page does not have, too.
- */
-export type PlaceReply =
-  | {
-      id: number;
-      hover: string | null;
-      definition: Omit<Place, 'message'> | null;
-      failure?: undefined;
-    }
-  | { id: number; failure: string; hover?: undefined; definition?: undefined };
+interface CompletionList {
+  start: Position;
+  end: Position;
+  items: {
+    name: string;
+    kind:
+      | 'Function'
+      | 'Method'
+      | 'Field'
+      | 'Variable'
+      | 'Constant'
+      | 'Struct'
+      | 'Interface'
+      | 'Enum'
+      | 'Module'
+      | 'TypeParameter';
+    detail: string | null;
+    snippet: string | null;
+  }[];
+}
+
+/** At a place: completion, or Markdown hover and a definition in a page file. */
+export type PlaceReply = { id: number } & (
+  | { hover: string | null; definition: Omit<Place, 'message'> | null }
+  | { completion: CompletionList | null }
+  | { failure: string }
+);
 
 /** What pressing Run gave: `diagnostics` as a terminal shows them, and `run` if it started. */
 export type RunReply =

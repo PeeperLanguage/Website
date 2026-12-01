@@ -223,9 +223,9 @@ function marker(
 }
 
 /**
- * Hover and go to definition in Peeper files, from a checker of their own given the text of each
- * of `models` as it is now. A definition in another file is opened with `open`, which is told where
- * in it to land. Disposing ends them and the checker.
+ * Hover, definition and completion in Peeper files, from a checker given the current text of
+ * `models`. A definition in another file is opened with `open`. Disposing ends the providers and
+ * their checker.
  */
 function answerPlaces(
   api: typeof Monaco,
@@ -233,21 +233,31 @@ function answerPlaces(
   open: (file: string, at: Monaco.IRange | Monaco.IPosition | undefined) => void,
 ) {
   const checker = new Worker(new URL('../../lib/compiler/check-worker.ts', import.meta.url));
-  const waiting = new Map<number, (reply: PlaceReply) => void>();
+  const waiting = new Map<number, (reply: PlaceReply | undefined) => void>();
   let lastId = 0;
+  let stopped = false;
+  function stopChecker() {
+    if (stopped) return;
+    stopped = true;
+    checker.terminate();
+    for (const answer of waiting.values()) answer(undefined);
+    waiting.clear();
+  }
+  checker.addEventListener('error', stopChecker);
   checker.addEventListener('message', ({ data }: MessageEvent<PlaceReply>) => {
     waiting.get(data.id)?.(data);
     waiting.delete(data.id);
   });
   const fileOf = (uri: Monaco.Uri) =>
     [...models].find(([, model]) => model.uri.toString() === uri.toString())?.[0];
-  function ask(model: Monaco.editor.ITextModel, position: Monaco.Position) {
+  function ask(model: Monaco.editor.ITextModel, position: Monaco.Position, completion?: true) {
+    if (stopped) return undefined;
     const file = fileOf(model.uri);
     if (!file) return undefined;
     const files = Object.fromEntries([...models].map(([name, each]) => [name, each.getValue()]));
-    const place = { file, line: position.lineNumber, column: position.column };
+    const place = { file, line: position.lineNumber, column: position.column, completion };
     const id = ++lastId;
-    return new Promise<PlaceReply>((answer) => {
+    return new Promise<PlaceReply | undefined>((answer) => {
       waiting.set(id, answer);
       checker.postMessage({ id, files, place } satisfies CheckRequest);
     });
@@ -255,15 +265,41 @@ function answerPlaces(
   const answers = [
     api.languages.registerHoverProvider(LANGUAGE, {
       async provideHover(model, position) {
-        const hover = (await ask(model, position))?.hover;
-        return hover ? { contents: [{ value: hover }] } : null;
+        const reply = await ask(model, position);
+        return reply && 'hover' in reply && reply.hover
+          ? { contents: [{ value: reply.hover }] }
+          : null;
       },
     }),
     api.languages.registerDefinitionProvider(LANGUAGE, {
       async provideDefinition(model, position) {
-        const found = (await ask(model, position))?.definition;
+        const reply = await ask(model, position);
+        const found = reply && 'definition' in reply && reply.definition;
         const declared = found && models.get(found.file);
         return declared ? { uri: declared.uri, range: range(found) } : null;
+      },
+    }),
+    api.languages.registerCompletionItemProvider(LANGUAGE, {
+      triggerCharacters: ['.', ':'],
+      async provideCompletionItems(model, position, _context, token) {
+        const reply = await ask(model, position, true);
+        // Monaco adjusts the replacement when more of the same word has been typed.
+        if (token.isCancellationRequested || model.isDisposed()) return null;
+        if (!reply || !('completion' in reply) || !reply.completion) return null;
+        const replacement = range(reply.completion);
+        return {
+          suggestions: reply.completion.items.map(({ name, kind, detail, snippet }, index) => ({
+            label: name,
+            kind: api.languages.CompletionItemKind[kind],
+            detail: detail ?? undefined,
+            sortText: String(index).padStart(5, '0'),
+            insertText: snippet ?? name,
+            insertTextRules: snippet
+              ? api.languages.CompletionItemInsertTextRule.InsertAsSnippet
+              : undefined,
+            range: replacement,
+          })),
+        };
       },
     }),
     api.editor.registerEditorOpener({
@@ -279,7 +315,7 @@ function answerPlaces(
   return {
     dispose() {
       for (const answer of answers) answer.dispose();
-      checker.terminate();
+      stopChecker();
     },
   };
 }
