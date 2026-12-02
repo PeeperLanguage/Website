@@ -288,17 +288,20 @@ function answerPlaces(
         if (!reply || !('completion' in reply) || !reply.completion) return null;
         const replacement = range(reply.completion);
         return {
-          suggestions: reply.completion.items.map(({ name, kind, detail, snippet }, index) => ({
-            label: name,
-            kind: api.languages.CompletionItemKind[kind],
-            detail: detail ?? undefined,
-            sortText: String(index).padStart(5, '0'),
-            insertText: snippet ?? name,
-            insertTextRules: snippet
-              ? api.languages.CompletionItemInsertTextRule.InsertAsSnippet
-              : undefined,
-            range: replacement,
-          })),
+          suggestions: reply.completion.items.map(
+            ({ name, kind, detail, snippet, startColumn, filterText }, index) => ({
+              label: name,
+              kind: api.languages.CompletionItemKind[kind],
+              detail: detail ?? undefined,
+              sortText: String(index).padStart(5, '0'),
+              insertText: snippet ?? name,
+              insertTextRules: snippet
+                ? api.languages.CompletionItemInsertTextRule.InsertAsSnippet
+                : undefined,
+              filterText,
+              range: { ...replacement, startColumn: startColumn ?? replacement.startColumn },
+            }),
+          ),
         };
       },
     }),

@@ -59,6 +59,8 @@ interface CompletionList {
       | 'TypeParameter';
     detail: string | null;
     snippet: string | null;
+    startColumn?: number;
+    filterText?: string;
   }[];
 }
 
