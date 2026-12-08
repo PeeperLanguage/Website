@@ -40,6 +40,7 @@ export interface CheckRequest {
     ask?: 'completion' | 'references' | 'rename';
     new_name?: string;
   };
+  tokens?: string; // a file to color each name of
 }
 
 export type CheckReply =
@@ -79,6 +80,12 @@ export type PlaceReply = { id: number } & (
   | { references: Omit<Place, 'message'>[] }
   | { rename: Omit<Place, 'message'>[] }
   | { refused: string }
+  | { failure: string }
+);
+
+/** Each name written in a file, by what it stands for: a token type of the protocol Monaco speaks. */
+export type TokensReply = { id: number } & (
+  | { tokens: { start: Position; end: Position; type: string; readonly: boolean }[] }
   | { failure: string }
 );
 

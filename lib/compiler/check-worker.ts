@@ -5,6 +5,7 @@ import {
   type CheckRequest,
   type PlaceReply,
   type RunReply,
+  type TokensReply,
 } from './checker';
 
 // The compiler's checker, `crates/driver/browser` in the compiler repo, is a
@@ -106,12 +107,12 @@ async function run(input: string): Promise<{ code: number; output: string }> {
 // `RangeError`. That ends this one instance, and `run` starts a new one for
 // each check, so the next check is not touched.
 addEventListener('message', async ({ data }: MessageEvent<CheckRequest>) => {
-  let reply: CheckReply | RunReply | PlaceReply;
+  let reply: CheckReply | RunReply | PlaceReply | TokensReply;
   try {
-    const { files, run: runs, place } = data;
-    const { code, output } = await run(JSON.stringify({ files, run: runs, place }));
+    const { files, run: runs, place, tokens } = data;
+    const { code, output } = await run(JSON.stringify({ files, run: runs, place, tokens }));
     if (code !== 0) reply = { id: data.id, failure: 'the checker could not read the code' };
-    else if (runs || place) reply = { id: data.id, ...JSON.parse(output) };
+    else if (runs || place || tokens) reply = { id: data.id, ...JSON.parse(output) };
     else reply = { id: data.id, entries: JSON.parse(output) };
   } catch (stopped) {
     const failure =

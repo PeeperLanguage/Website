@@ -4,10 +4,11 @@ import type * as Monaco from 'monaco-editor';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { HighlighterCore } from 'shiki/core';
 import { CodeTokens } from '@/components/code/code-card';
-import type { CheckRequest, Entry, PlaceReply } from '@/lib/compiler/checker';
+import type { CheckRequest, Entry, PlaceReply, TokensReply } from '@/lib/compiler/checker';
 import { languageOf } from '@/lib/compiler/project';
 import { SHIKI_THEMES, shownCodeTheme } from '@/lib/highlight/code-theme';
 import { codeTokens, highlighter, type Token } from '@/lib/highlight/highlight';
+import { semanticRules, TOKEN_MODIFIERS, TOKEN_TYPES } from './semantic-colors';
 import type { ViewOptions } from './view-options';
 
 const LANGUAGE = 'peeper';
@@ -102,8 +103,12 @@ async function setUpMonaco() {
   const shiki = await highlighter;
   for (const key of Object.keys(SHIKI_THEMES)) {
     const { theme, problems } = themeOf(shiki, key);
+    // Last, so that a color the grammar's scopes share still maps back to their rule.
+    const settings = [...theme.settings, ...semanticRules(theme)];
     await shiki.loadTheme({
       ...theme,
+      settings,
+      tokenColors: settings,
       name: monacoTheme(key),
       colors: {
         ...theme.colors,
@@ -223,8 +228,8 @@ function marker(
 }
 
 /**
- * Hover, definition, completion, references, highlight and rename in Peeper files, from a checker
- * given the current text of `models`. A definition in another file is opened with `open`.
+ * Hover, definition, completion, references, highlight, rename and each name's color in Peeper
+ * files, from a checker given the current text of `models`. A definition in another file is opened with `open`.
  * Disposing ends the providers and their checker.
  */
 function answerPlaces(
@@ -233,7 +238,7 @@ function answerPlaces(
   open: (file: string, at: Monaco.IRange | Monaco.IPosition | undefined) => void,
 ) {
   const checker = new Worker(new URL('../../lib/compiler/check-worker.ts', import.meta.url));
-  const waiting = new Map<number, (reply: PlaceReply | undefined) => void>();
+  const waiting = new Map<number, (reply: PlaceReply | TokensReply | undefined) => void>();
   let lastId = 0;
   let stopped = false;
   function stopChecker() {
@@ -244,29 +249,33 @@ function answerPlaces(
     waiting.clear();
   }
   checker.addEventListener('error', stopChecker);
-  checker.addEventListener('message', ({ data }: MessageEvent<PlaceReply>) => {
+  checker.addEventListener('message', ({ data }: MessageEvent<PlaceReply | TokensReply>) => {
     waiting.get(data.id)?.(data);
     waiting.delete(data.id);
   });
   const fileOf = (uri: Monaco.Uri) =>
     [...models].find(([, model]) => model.uri.toString() === uri.toString())?.[0];
-  function ask(
+  /** The checker's reply to `request` about the current text of `models`. */
+  function send(request: Omit<CheckRequest, 'id' | 'files'>) {
+    if (stopped) return undefined;
+    const files = Object.fromEntries([...models].map(([name, each]) => [name, each.getValue()]));
+    const id = ++lastId;
+    return new Promise<PlaceReply | TokensReply | undefined>((answer) => {
+      waiting.set(id, answer);
+      checker.postMessage({ id, files, ...request } satisfies CheckRequest);
+    });
+  }
+  async function ask(
     model: Monaco.editor.ITextModel,
     position: Monaco.Position,
     asked?: 'completion' | 'references' | 'rename',
     newName?: string,
   ) {
-    if (stopped) return undefined;
     const file = fileOf(model.uri);
     if (!file) return undefined;
-    const files = Object.fromEntries([...models].map(([name, each]) => [name, each.getValue()]));
     const { lineNumber: line, column } = position;
-    const place = { file, line, column, ask: asked, new_name: newName };
-    const id = ++lastId;
-    return new Promise<PlaceReply | undefined>((answer) => {
-      waiting.set(id, answer);
-      checker.postMessage({ id, files, place } satisfies CheckRequest);
-    });
+    const reply = await send({ place: { file, line, column, ask: asked, new_name: newName } });
+    return reply && !('tokens' in reply) ? reply : undefined;
   }
   const answers = [
     api.languages.registerHoverProvider(LANGUAGE, {
@@ -345,6 +354,27 @@ function answerPlaces(
         });
         return { edits };
       },
+    }),
+    api.languages.registerDocumentSemanticTokensProvider(LANGUAGE, {
+      getLegend: () => ({ tokenTypes: TOKEN_TYPES, tokenModifiers: TOKEN_MODIFIERS }),
+      async provideDocumentSemanticTokens(model) {
+        const file = fileOf(model.uri);
+        const reply = file ? await send({ tokens: file }) : undefined;
+        if (!reply || !('tokens' in reply)) return null;
+        // Each token by its line and column from the one before, as the protocol packs them.
+        const data: number[] = [];
+        let [line, column] = [1, 1];
+        for (const { start, end, type, readonly } of reply.tokens) {
+          const typeIndex = TOKEN_TYPES.indexOf(type);
+          if (typeIndex < 0 || start.line !== end.line) continue;
+          const sameLine = start.line === line;
+          data.push(start.line - line, sameLine ? start.column - column : start.column - 1);
+          data.push(end.column - start.column, typeIndex, readonly ? 1 : 0);
+          [line, column] = [start.line, start.column];
+        }
+        return { data: new Uint32Array(data) };
+      },
+      releaseDocumentSemanticTokens() {},
     }),
     api.editor.registerEditorOpener({
       openCodeEditor(source, resource, at) {
@@ -435,6 +465,7 @@ export function Editor({
           fixedOverflowWidgets: true, // the window around it clips
           fontFamily: 'var(--font-mono)',
           fontSize: 14,
+          'semanticHighlighting.enabled': true, // names colored by what the checker says they are
         });
         view.onDidBlurEditorWidget(() => view.updateOptions({ tabFocusMode: false }));
         view.onDidChangeCursorPosition(({ position }) => {
