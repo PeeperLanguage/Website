@@ -34,7 +34,12 @@ export interface CheckRequest {
   id: number;
   files: Record<string, string>;
   run?: boolean; // run the program too, if the check lets it start
-  place?: Position & { file: string; completion?: true }; // hover and definition unless asking for completion
+  // Hover and definition there, unless it asks for something else; a rename has the new name.
+  place?: Position & {
+    file: string;
+    ask?: 'completion' | 'references' | 'rename';
+    new_name?: string;
+  };
 }
 
 export type CheckReply =
@@ -64,10 +69,16 @@ interface CompletionList {
   }[];
 }
 
-/** At a place: completion, or Markdown hover and a definition in a page file. */
+/**
+ * At a place: completion, Markdown hover and a definition in a page file, every place in the
+ * page's files the name there is written, or the places a rename edits, or why it is refused.
+ */
 export type PlaceReply = { id: number } & (
   | { hover: string | null; definition: Omit<Place, 'message'> | null }
   | { completion: CompletionList | null }
+  | { references: Omit<Place, 'message'>[] }
+  | { rename: Omit<Place, 'message'>[] }
+  | { refused: string }
   | { failure: string }
 );
 

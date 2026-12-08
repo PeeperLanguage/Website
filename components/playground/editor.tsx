@@ -223,9 +223,9 @@ function marker(
 }
 
 /**
- * Hover, definition and completion in Peeper files, from a checker given the current text of
- * `models`. A definition in another file is opened with `open`. Disposing ends the providers and
- * their checker.
+ * Hover, definition, completion, references, highlight and rename in Peeper files, from a checker
+ * given the current text of `models`. A definition in another file is opened with `open`.
+ * Disposing ends the providers and their checker.
  */
 function answerPlaces(
   api: typeof Monaco,
@@ -250,12 +250,18 @@ function answerPlaces(
   });
   const fileOf = (uri: Monaco.Uri) =>
     [...models].find(([, model]) => model.uri.toString() === uri.toString())?.[0];
-  function ask(model: Monaco.editor.ITextModel, position: Monaco.Position, completion?: true) {
+  function ask(
+    model: Monaco.editor.ITextModel,
+    position: Monaco.Position,
+    asked?: 'completion' | 'references' | 'rename',
+    newName?: string,
+  ) {
     if (stopped) return undefined;
     const file = fileOf(model.uri);
     if (!file) return undefined;
     const files = Object.fromEntries([...models].map(([name, each]) => [name, each.getValue()]));
-    const place = { file, line: position.lineNumber, column: position.column, completion };
+    const { lineNumber: line, column } = position;
+    const place = { file, line, column, ask: asked, new_name: newName };
     const id = ++lastId;
     return new Promise<PlaceReply | undefined>((answer) => {
       waiting.set(id, answer);
@@ -282,7 +288,7 @@ function answerPlaces(
     api.languages.registerCompletionItemProvider(LANGUAGE, {
       triggerCharacters: ['.', ':'],
       async provideCompletionItems(model, position, _context, token) {
-        const reply = await ask(model, position, true);
+        const reply = await ask(model, position, 'completion');
         // Monaco adjusts the replacement when more of the same word has been typed.
         if (token.isCancellationRequested || model.isDisposed()) return null;
         if (!reply || !('completion' in reply) || !reply.completion) return null;
@@ -303,6 +309,41 @@ function answerPlaces(
             }),
           ),
         };
+      },
+    }),
+    api.languages.registerReferenceProvider(LANGUAGE, {
+      async provideReferences(model, position) {
+        const reply = await ask(model, position, 'references');
+        if (!reply || !('references' in reply)) return null;
+        return reply.references.flatMap((place) => {
+          const written = models.get(place.file);
+          return written ? [{ uri: written.uri, range: range(place) }] : [];
+        });
+      },
+    }),
+    api.languages.registerDocumentHighlightProvider(LANGUAGE, {
+      async provideDocumentHighlights(model, position) {
+        const file = fileOf(model.uri);
+        const reply = await ask(model, position, 'references');
+        if (!reply || !('references' in reply)) return null;
+        const here = reply.references.filter((place) => place.file === file);
+        return here.map((place) => ({ range: range(place) }));
+      },
+    }),
+    api.languages.registerRenameProvider(LANGUAGE, {
+      async provideRenameEdits(model, position, newName) {
+        // The text the checker reads: Monaco refuses an edit once a file has changed since.
+        const versions = new Map([...models].map(([file, each]) => [file, each.getVersionId()]));
+        const reply = await ask(model, position, 'rename', newName);
+        if (reply && 'refused' in reply) return { edits: [], rejectReason: reply.refused };
+        if (!reply || !('rename' in reply)) return null;
+        const edits = reply.rename.flatMap((place) => {
+          const written = models.get(place.file);
+          if (!written) return [];
+          const textEdit = { range: range(place), text: newName };
+          return [{ resource: written.uri, textEdit, versionId: versions.get(place.file) }];
+        });
+        return { edits };
       },
     }),
     api.editor.registerEditorOpener({

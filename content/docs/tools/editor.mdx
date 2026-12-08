@@ -12,6 +12,14 @@ It gives:
   and answers keep coming while the code is broken.
 - **Hover**, which shows what a name is.
 - **Go to definition.**
+- **Find references**, every place a name is written in the program, and
+  **highlight** of its places in the file.
+- **Rename**, which writes the new name at each of those places. It refuses a
+  name that is not one, a name already used where the rename reaches, a change
+  of case that would stop another module seeing the name, and a name declared
+  outside the project, such as in a bundled library.
+- **Semantic highlighting**, which colors each name by what it stands for: a
+  type, a function or method, a field, a parameter, a variable or a constant.
 - **Completion** for names in scope, fields and methods after `.`, and exported
   names after a module path. Editors with snippet support insert calls with
   editable argument names, such as `Add(left, right)`. Press Tab to move
