@@ -1,41 +1,35 @@
-import type { CheckRequest, RunReply } from './checker';
+import { connectServer, type Server } from './language-server.ts';
 
-const COMPILER_FAILED = 'the compiler could not start';
+/** What a program did when it ran. */
+export interface Ran {
+  output: { stream: 'stdout' | 'stderr'; text: string }[]; // as written, a panic's text last
+  exit_code: number;
+}
 
-let worker: Worker | undefined;
-let lastId = 0;
-const waiting = new Map<number, (reply: RunReply) => void>();
+/** What pressing Run gave: `diagnostics` as a terminal shows them, and `run` if it started. */
+export type RunReply =
+  | { diagnostics: string; run: Ran | null; failure?: undefined }
+  | { failure: string; diagnostics?: undefined };
+
+/** What `server` says for the project `files`, and what the program printed (`peeper/run`). */
+export function runOn(server: Server, files: Record<string, string>): Promise<RunReply> {
+  return server.request('peeper/run', { files }).then(
+    (reply) => reply as RunReply,
+    (error: Error) => ({ failure: error.message }),
+  );
+}
+
+let server: Server | undefined;
 // A program gives the same answer each time, so a page showing it twice runs it once.
 const runs = new Map<string, Promise<RunReply>>();
-
-function runningWorker() {
-  if (worker) return worker;
-  const started = new Worker(new URL('./check-worker.ts', import.meta.url));
-  started.addEventListener('message', ({ data }: MessageEvent<RunReply>) => {
-    waiting.get(data.id)?.(data);
-    waiting.delete(data.id);
-  });
-  started.addEventListener('error', () => {
-    started.terminate();
-    worker = undefined;
-    for (const [id, answer] of waiting) answer({ id, failure: COMPILER_FAILED });
-    waiting.clear();
-    runs.clear();
-  });
-  worker = started;
-  return started;
-}
 
 /** What the compiler in this page says for the project `files`, and what the program printed. */
 export function runProgram(files: Record<string, string>): Promise<RunReply> {
   const key = JSON.stringify(files);
   const known = runs.get(key);
   if (known) return known;
-  const id = ++lastId;
-  const reply = new Promise<RunReply>((answer) => {
-    waiting.set(id, answer);
-    runningWorker().postMessage({ id, files, run: true } satisfies CheckRequest);
-  });
+  server ??= connectServer();
+  const reply = runOn(server, files);
   runs.set(key, reply);
   // A failure says nothing about the program, so the next page to ask tries again.
   reply.then(({ failure }) => {

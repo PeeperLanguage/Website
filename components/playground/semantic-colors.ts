@@ -1,25 +1,8 @@
 import type { ThemeRegistrationResolved } from 'shiki';
 
-/** The token types the checker names (`tokens` in `crates/driver/browser`), as Monaco's legend. */
-export const TOKEN_TYPES = [
-  'namespace',
-  'type',
-  'struct',
-  'interface',
-  'enum',
-  'typeParameter',
-  'function',
-  'method',
-  'property',
-  'parameter',
-  'variable',
-];
-
-/** The one modifier: a constant is a `readonly` variable. */
-export const TOKEN_MODIFIERS = ['readonly'];
-
 /**
- * Each token type, with its modifier, and the TextMate scope whose color a theme gives it, so that
+ * Each token type the language server names, with its modifier (a constant is a `readonly`
+ * variable), and the TextMate scope whose color a theme gives it, so that
  * a name the checker knows is drawn as the theme draws that kind of name: no color is added. A
  * variable has none, and is drawn plain, as the grammar draws it.
  */

@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import { CopyButton } from '@/components/copy/copy-button';
 import { revealViewport } from '@/components/home/reveal';
-import type { RunReply } from '@/lib/compiler/checker';
+import type { RunReply } from '@/lib/compiler/run-program';
 import { useProgramRun } from '@/lib/compiler/use-program-run';
 import { plainTerminalText, terminalLines } from './ansi';
 import { RanOutput, TerminalLines, TerminalPieces, terminalLineClass } from './terminal-text';

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { RunReply } from './checker';
-import { runProgram } from './run-program';
+import { type RunReply, runProgram } from './run-program';
 
 /** The compiler's reply for the project `files`, once it comes. Nothing runs until `wanted`. */
 export function useProgramRun(files: Record<string, string>, wanted: boolean) {

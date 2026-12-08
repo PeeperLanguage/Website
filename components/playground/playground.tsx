@@ -20,20 +20,13 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { useCopy } from '@/components/copy/use-copy';
 import { RanOutput, TerminalLines } from '@/components/terminal/terminal-text';
 import { Window } from '@/components/window';
 import { cn } from '@/lib/cn';
-import {
-  CHECKER_FAILED,
-  type CheckReply,
-  type CheckRequest,
-  type Entry,
-  type RunReply,
-} from '@/lib/compiler/checker';
+import { connectServer } from '@/lib/compiler/language-server';
 import {
   allFolders,
   baseName,
@@ -44,17 +37,14 @@ import {
   STARTING_MANIFEST,
   sharedFiles,
 } from '@/lib/compiler/project';
+import { type RunReply, runOn } from '@/lib/compiler/run-program';
 import { Editor, type StartingCode, useWindowColors } from './editor';
 import { FileTree } from './file-tree';
+import type { Checked, Diagnostic } from './language-client';
 import { useViewOptions, ViewOptionsMenu } from './view-options';
 
-const QUIET_MS = 200; // after the last key, so typing never waits on a check
 const LIMIT_MS = 10_000; // a run past this is ended, as a loop may never finish
 const VERSION = '0.2.0'; // shortcut: set by hand, update it with `peeper.wasm`
-
-function newWorker() {
-  return new Worker(new URL('../../lib/compiler/check-worker.ts', import.meta.url));
-}
 
 /** What came of pressing Run: nothing yet, a run going, or how it ended. */
 type Run = { state: 'idle' | 'running' | 'stopped' } | RunReply;
@@ -256,22 +246,17 @@ function FileTabs({
 
 const PROBLEM_KINDS: {
   name: string;
-  severities: Entry['severity'][];
+  severity: Diagnostic['severity'];
   Icon: LucideIcon;
   color: string;
 }[] = [
-  { name: 'error', severities: ['error'], Icon: CircleX, color: 'text-(--editor-error)' },
-  {
-    name: 'warning',
-    severities: ['warning'],
-    Icon: TriangleAlert,
-    color: 'text-(--editor-warning)',
-  },
-  { name: 'note', severities: ['info', 'hint'], Icon: Info, color: 'text-(--editor-info)' },
+  { name: 'error', severity: 1, Icon: CircleX, color: 'text-(--editor-error)' },
+  { name: 'warning', severity: 2, Icon: TriangleAlert, color: 'text-(--editor-warning)' },
+  { name: 'note', severity: 3, Icon: Info, color: 'text-(--editor-info)' },
 ];
 
 /** What the checker found, as an icon and a count for each kind; short enough for a phone. */
-function ProblemCounts({ entries }: { entries: Entry[] }) {
+function ProblemCounts({ entries }: { entries: Diagnostic[] }) {
   if (entries.length === 0) {
     return (
       <span className="inline-flex items-center gap-1.5">
@@ -282,8 +267,8 @@ function ProblemCounts({ entries }: { entries: Entry[] }) {
   }
   return (
     <span className="inline-flex items-center gap-3">
-      {PROBLEM_KINDS.map(({ name, severities, Icon, color }) => {
-        const count = entries.filter(({ severity }) => severities.includes(severity)).length;
+      {PROBLEM_KINDS.map(({ name, severity: kind, Icon, color }) => {
+        const count = entries.filter(({ severity }) => severity === kind).length;
         if (count === 0) return null;
         const label = `${count} ${name}${count === 1 ? '' : 's'}`;
         return (
@@ -310,13 +295,11 @@ export function Playground({ starting }: { starting: StartingCode }) {
   const [folders, setFolders] = useState<string[]>([]); // those with no file in them need this
   const [browsingFiles, setBrowsingFiles] = useState(false); // a phone's tree, over the code
   const [caret, setCaret] = useState({ line: 1, column: 1 });
-  const [reply, setReply] = useState<CheckReply>();
+  const [reply, setReply] = useState<Checked>();
   const [run, setRun] = useState<Run>({ state: 'idle' });
   const [view, setView] = useViewOptions();
   const colors = useWindowColors();
   const [split, setSplit] = useState(60); // the code's percent of the width
-  const worker = useRef<Worker>(null);
-  const latest = useRef(0); // the check whose reply is wanted; older ones are stale
 
   useEffect(() => {
     // The files of a shared link, here or pasted into this open tab. After
@@ -332,49 +315,28 @@ export function Playground({ starting }: { starting: StartingCode }) {
     }
     loadLink();
     addEventListener('hashchange', loadLink);
-    const checker = newWorker();
-    checker.addEventListener('message', ({ data }: MessageEvent<CheckReply>) => {
-      if (data.id === latest.current) setReply(data);
-    });
-    // A worker that cannot load never replies, so this is the only word of it.
-    checker.addEventListener('error', () => {
-      setReply({ id: latest.current, failure: CHECKER_FAILED });
-    });
-    worker.current = checker;
-    return () => {
-      removeEventListener('hashchange', loadLink);
-      checker.terminate();
-    };
+    return () => removeEventListener('hashchange', loadLink);
   }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      latest.current += 1;
-      const request: CheckRequest = { id: latest.current, files };
-      worker.current?.postMessage(request);
-    }, QUIET_MS);
-    return () => clearTimeout(timer);
-  }, [files]);
 
   const names = Object.keys(files).sort();
   const shownFolders = allFolders(names, folders);
-  const entries = useMemo(() => reply?.entries ?? [], [reply]);
+  const entries = useMemo(
+    () => (reply && 'published' in reply ? [...reply.published.values()].flat() : []),
+    [reply],
+  );
   const running = 'state' in run && run.state === 'running';
 
-  /** Runs the code in a worker of its own, so ending it cannot touch the checks. */
+  /** Runs the code on a server of its own, so ending it cannot touch the editor's. */
   function runCode() {
     setRun({ state: 'running' });
-    const runner = newWorker();
+    const runner = connectServer();
     const end = (result: Run) => {
       clearTimeout(limit);
-      runner.terminate();
+      runner.dispose();
       setRun(result);
     };
     const limit = setTimeout(() => end({ state: 'stopped' }), LIMIT_MS);
-    runner.addEventListener('message', ({ data }: MessageEvent<RunReply>) => end(data));
-    runner.addEventListener('error', () => end({ id: 0, failure: CHECKER_FAILED }));
-    const request: CheckRequest = { id: 0, files, run: true };
-    runner.postMessage(request);
+    runOn(runner, files).then(end);
   }
 
   // Everywhere on the page, and before the editor, whose Ctrl+Enter adds a line.
@@ -518,8 +480,8 @@ export function Playground({ starting }: { starting: StartingCode }) {
                 files={files}
                 active={active}
                 starting={starting}
-                entries={entries}
                 view={view}
+                onChecked={setReply}
                 onEdit={(file, text) => setFiles((now) => ({ ...now, [file]: text }))}
                 onCaret={(line, column) => setCaret({ line, column })}
                 onOpen={openFile}
@@ -535,8 +497,8 @@ export function Playground({ starting }: { starting: StartingCode }) {
             <span className="hidden lg:inline">Esc, then Tab: leave the editor</span>
             <span className="ml-auto min-w-0 truncate">
               {!reply && 'Starting the checker…'}
-              {reply?.failure && `Could not check: ${reply.failure}.`}
-              {reply?.entries && <ProblemCounts entries={entries} />}
+              {reply && 'failure' in reply && `Could not check: ${reply.failure}.`}
+              {reply && 'published' in reply && <ProblemCounts entries={entries} />}
             </span>
           </div>
         </div>

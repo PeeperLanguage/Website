@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import type { Ran } from '@/lib/compiler/checker';
+import type { Ran } from '@/lib/compiler/run-program';
 import { type TerminalPiece, terminalLines } from './ansi';
 
 /** One line of terminal text, each piece in its color. */
