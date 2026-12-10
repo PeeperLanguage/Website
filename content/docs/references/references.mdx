@@ -109,46 +109,6 @@ fn main() {
 
 </Terminal>
 
-## Matching through a reference
-
- `match &value` and `let .{ ... } = &value` leave the value where it is. Each
- name is then a reference into it: a `&` one, or a `&mut` one through
- `&mut value`, which can change that part. A value reached through a
- reference is matched the same way.
-
-<Terminal run="auto">
-
-```peeper
-struct Point { x: i32, y: i32 }
-
-enum Shape { Empty, Dot: Point }
-
-fn grow(point: &mut Point) {
-    let .{ x, y } = point;          // `&mut i32` each
-    x.* = x.* * 10;
-    y.* = y.* * 10;
-}
-
-fn main() {
-    let mut point = Point::{ x = 1, y = 2 };
-    grow(&mut point);
-    println("grown:", point.x, point.y);
-
-    let shape = Shape::Dot::(point);
-    match &shape {
-        Shape::Dot::{ x, .. } => {
-            println("dot at x", x.*);   // `x` is a `&i32`
-        }
-        Shape::Empty => {
-            println("empty");
-        }
-    }
-    println("still here:", shape is Shape::Dot);
-}
-```
-
-</Terminal>
-
 ## References in structs and arrays
 
  A struct field or an array element can hold a reference. Each one keeps its

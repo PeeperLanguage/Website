@@ -1,5 +1,5 @@
 {
   "title": "References",
   "icon": "Link",
-  "pages": ["references", "slices", "text"]
+  "pages": ["references", "slices", "text", "destructuring"]
 }

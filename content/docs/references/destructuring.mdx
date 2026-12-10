@@ -1,0 +1,201 @@
+---
+title: Destructuring
+description: Taking structs and enum payloads apart into names, by value or through a reference.
+---
+
+ Destructuring gives names to the parts of a value in one step: the fields of
+ a struct with `let .{ }`, and the payload of an enum case with a `match`
+ pattern.
+
+## Structs
+
+ `let .{ x, y } = point;` declares a local for each listed field, named like
+ the field. `y as height` gives the field another name.
+
+ - Each field is listed once.
+ - `..` at the end leaves out the fields not listed. Without it, every field
+   must be listed.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+fn main() {
+    let point = Point::{ x = 1, y = 2 };
+    let .{ x, y as height } = point;
+    let .{ y, .. } = point;
+    println("x:", x, "height:", height, "y:", y);
+}
+```
+
+</Terminal>
+
+ A field that is left out of a struct without `..` is an error that names
+ it:
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32, z: i32 }
+
+fn main() {
+    let point = Point::{ x = 1, y = 2, z = 3 };
+    let .{ x, y } = point;
+    println(x, y);
+}
+```
+
+</Terminal>
+
+## Copies and moves
+
+ Each name takes its field as `let` would: a number is copied, and a value
+ that moves moves. When one named field moves, the whole struct moves with
+ it, as when it is passed to a function.
+
+ A field is named, not taken apart further. A second `let` takes a struct
+ field apart.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+struct Line { start: Point, end: Point }
+
+fn main() {
+    let line = Line::{ start = .{ x = 0, y = 0 }, end = .{ x = 3, y = 4 } };
+    let .{ start, end } = line;     // `line` moves
+    let .{ x, y } = end;            // `end` moves
+    println("width:", x - start.x, "height:", y - start.y);
+}
+```
+
+</Terminal>
+
+ A struct reached through fields of a variable is read where it is, so the
+ variable stays usable:
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+struct Holder { point: Point }
+
+fn main() {
+    let holder = Holder::{ point = .{ x = 5, y = 6 } };
+    let .{ x, y } = holder.point;
+    println("x:", x, "y:", y, "still here:", holder.point.x);
+}
+```
+
+</Terminal>
+
+## Enum payloads
+
+ A [`match`](/docs/data/enums#match) arm takes a case's payload apart:
+
+ - `Case::(name)` names the payload.
+ - `Case::{ a, b as c, .. }` names the fields of a struct payload, by the
+   rules above. `Case::(.{ ... })` is the same pattern.
+ - `Case::(Inner::Case::(name))` matches a payload that is a case of
+   another enum, and names that one's payload.
+ - `Case::(_)` names nothing.
+
+<Terminal run="auto">
+
+```peeper
+struct Size { width: i32, height: i32 }
+
+enum Shape {
+    Empty,
+    Circle: i32,
+    Box: Size,
+}
+
+enum Layer {
+    Hidden,
+    Shown: Shape,
+}
+
+fn area(layer: Layer) -> i32 {
+    match layer {
+        Layer::Shown::(Shape::Circle::(radius)) => {
+            return 3 * radius * radius;
+        }
+        Layer::Shown::(Shape::Box::{ width, height as tall }) => {
+            return width * tall;
+        }
+        Layer::Shown::(Shape::Empty) => {
+            return 0;
+        }
+        Layer::Hidden => {
+            return 0;
+        }
+    }
+}
+
+fn main() {
+    println("circle:", area(Layer::Shown::(Shape::Circle::(2))));
+    println("box:", area(Layer::Shown::(Shape::Box::{ width = 3, height = 4 })));
+    println("hidden:", area(Layer::Hidden));
+}
+```
+
+</Terminal>
+
+## Through a reference
+
+ Taken apart through a reference, the value stays where it is, and each
+ name is a reference into it: a `&` one through `&value`, a `&mut` one
+ through `&mut value`, which can change that part. This holds for `let .{ }`
+ and for `match`, whether the reference is written there or held in a
+ variable.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+enum Shape { Empty, Dot: Point }
+
+fn grow(point: &mut Point) {
+    let .{ x, y } = point;          // `&mut i32` each
+    x.* = x.* * 10;
+    y.* = y.* * 10;
+}
+
+fn main() {
+    let mut point = Point::{ x = 1, y = 2 };
+    grow(&mut point);
+    let .{ x, .. } = &point;        // `x` is a `&i32`
+    println("grown:", x.*, point.y);
+
+    let shape = Shape::Dot::(point);
+    match &shape {
+        Shape::Dot::{ x, .. } => {
+            println("dot at x", x.*);
+        }
+        Shape::Empty => {
+            println("empty");
+        }
+    }
+    println("still here:", shape is Shape::Dot);
+}
+```
+
+</Terminal>
+
+## Generic structs and raw pointers
+
+ A [generic struct](/docs/compile-time/generic-functions#functions-of-generic-types)
+ is taken apart like any other: `let .{ left, right } = pair;` for a
+ `Pair<i64>`. Through a [raw pointer](/docs/low-level/pointers), the value
+ is reached in `unsafe` code: `unsafe let .{ x, y } = pointer.*;`, and the
+ names stay in scope after it.
+
+## Not supported yet
+
+ - Taking apart an array or a slice: `let .{ } = values` needs a struct.
+ - A case pattern in `let`: `let Shape::Dot::(p) = shape;`. Use `match`.
+ - Taking a field apart inside the same pattern: `let .{ start: .{ x } } = line;`.
