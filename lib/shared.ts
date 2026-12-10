@@ -4,7 +4,7 @@ export const appName = 'Peeper';
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
 export const docsContentRoute = '/llms.mdx/docs';
-export const compilerUrl = 'https://github.com/PeeperLanguage/compiler';
+export const compilerUrl = 'https://github.com/PeeperLanguage/peeper';
 
 const getContentUrl = createGetUrl(docsContentRoute);
 

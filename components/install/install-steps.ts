@@ -3,7 +3,7 @@ import type { System } from './system-icons';
 // The commands the home page shows for getting Peeper. Data only, with no 'use client': the page
 // highlights them on the server, and a client module's values never reach a server component.
 
-const release = 'https://github.com/PeeperLanguage/compiler/releases/latest/download';
+const release = 'https://github.com/PeeperLanguage/peeper/releases/latest/download';
 
 /** A step's command for one system: `name` is its tab. */
 export type Choice = { name: string; command: string };
@@ -42,7 +42,7 @@ export const ways: { name: string; steps: Step[] }[] = [
     steps: [
       {
         note: 'get the source',
-        command: 'git clone https://github.com/PeeperLanguage/compiler.git && cd compiler',
+        command: 'git clone https://github.com/PeeperLanguage/peeper.git && cd peeper',
       },
       {
         note: 'fetch the pinned LLVM toolchain',
