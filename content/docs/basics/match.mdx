@@ -1,0 +1,115 @@
+---
+title: match
+description: Choosing a block by a value with patterns, and handling every value.
+---
+
+## match
+
+ `match` takes a value of any type and tries its arms in order. It runs the
+ block of the first arm whose pattern matches the value:
+
+ | Pattern | Matches | Names |
+ | --- | --- | --- |
+ | `0`, `-1`, `2.5`, `true` | a value equal to it, as `==` compares | nothing |
+ | `Limit` | the value of the `const` named `Limit` | nothing |
+ | `name` | any value | `name`: the value |
+ | `_` | any value | nothing |
+
+ A name matches the value of the `const` of that name, if one is in scope.
+ Any other name is a new name for the value, as `let` gives one.
+
+ Other pages add patterns for their values: a case of an
+ [enum](/docs/data/enums#matching-cases), the fields of a
+ [struct](/docs/references/destructuring) with `.{ }`, and `none` and
+ `?pattern` for an [optional](/docs/data/optionals#match). Each pattern works
+ inside the others: `?0` matches an optional holding `0`.
+
+<Terminal run="auto">
+
+```peeper
+const Limit: i32 = 100;
+
+fn describe(n: i32) {
+    match n {
+        0 => {
+            println(n, "is zero");
+        }
+        -1 => {
+            println(n, "is minus one");
+        }
+        Limit => {
+            println(n, "is the limit");
+        }
+        other => {
+            println(other, "is something else");
+        }
+    }
+}
+
+fn main() {
+    describe(0);
+    describe(-1);
+    describe(100);
+    describe(7);
+}
+```
+
+</Terminal>
+
+## Every value
+
+ A `match` must handle every value of its type. A last `_` or name arm takes
+ the rest. A type with few values can list them all instead: `true` and
+ `false` are every `bool`.
+
+<Terminal run="auto">
+
+```peeper
+fn answer(yes: bool) -> i32 {
+    match yes {
+        true => {
+            return 1;
+        }
+        false => {
+            return 0;
+        }
+    }
+}
+
+fn main() {
+    println(answer(true), answer(false));
+}
+```
+
+</Terminal>
+
+ An `i32` has too many values to list, so it needs a last `_` or name arm.
+ Without one, the error says what is left out. An arm that can never run,
+ because the arms before it already match all it matches, is an error too.
+
+<Terminal run="auto">
+
+```peeper
+fn sign(n: i32) -> i32 {
+    match n {
+        0 => {
+            return 0;
+        }
+        1 => {
+            return 1;
+        }
+    }
+}
+
+fn main() {
+    println(sign(0));
+}
+```
+
+</Terminal>
+
+## Not supported yet
+
+ - Text as a pattern: `==` does not compare `&str` values.
+ - Character literals, `'a'` and `b'a'`, anywhere, so not in a pattern
+   either.

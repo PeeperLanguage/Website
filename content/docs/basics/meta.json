@@ -1,5 +1,5 @@
 {
   "title": "Basics",
   "icon": "Sprout",
-  "pages": ["first-program", "variables", "numbers", "functions", "conditions", "loops", "panics"]
+  "pages": ["first-program", "variables", "numbers", "functions", "conditions", "match", "loops", "panics"]
 }

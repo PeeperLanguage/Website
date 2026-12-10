@@ -103,9 +103,10 @@ fn main() {
  | `none` | an optional that holds nothing | nothing |
  | `?pattern` | an optional that holds a value the pattern matches | what the pattern names |
 
- The pattern after `?` is any pattern: a name, `_`, `.{ fields }`, a case of
- an enum, or another `?`. The same patterns work in an enum's payload:
- `Case::(?n)`, `Case::(none)`.
+ The pattern after `?` is any pattern [`match`](/docs/basics/match) takes: a
+ name, `_`, a value such as `?0`, `.{ fields }`, a case of an enum, or
+ another `?`. The same patterns work in an enum's payload: `Case::(?n)`,
+ `Case::(none)`.
 
 <Terminal run="auto">
 
