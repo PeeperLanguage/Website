@@ -54,19 +54,51 @@ fn main() {
     let mut line = Line::{ start = start, end = end, weight = 1.5 };
     line.start.x = 0;               // a field of a field
     line.weight = 2.0;
-    println("line:", line);
     println("fields:", line.start.x, line.end.y, line.weight);
     println("length:", length(line));   // `line` moves; it is unset now
 
     let mut point = Point::{ x = 1, y = 1 };
     let taken = point;              // moves `point`
     point = Point::{ x = taken.y, y = 5 };   // set again, so usable
-    println("again:", point, taken);
-    println("empty:", Empty::{});
+    println("again:", point.x, point.y, taken.x);
+    let nothing = Empty::{};
 }
 ```
 
 </Terminal>
+
+## Taking a struct apart
+
+ `let .{ x, y } = point;` gives a name to each listed field: a local named
+ like the field, or `x as left` for another name. Each field is listed once,
+ and `..` at the end leaves out the fields not listed. Without `..`, every
+ field must be listed.
+
+ Fields that are numbers are copied. When a named field moves, the whole
+ struct moves with it, as when it is passed to a function.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+struct Line { start: Point, end: Point }
+
+fn main() {
+    let point = Point::{ x = 1, y = 2 };
+    let .{ x, y as height } = point;
+    let .{ y, .. } = point;
+    println("x:", x, "height:", height, "y:", y, "still usable:", point.x);
+
+    let line = Line::{ start = .{ x = 0, y = 0 }, end = .{ x = 3, y = 4 } };
+    let .{ start, end } = line;     // `line` moves
+    println("width:", end.x - start.x);
+}
+```
+
+</Terminal>
+
+ A `match` arm takes a struct payload apart the same way:
+ `Shape::Box::{ width, .. }`. The [Enums](/docs/data/enums) page shows it.
 
 ## Type aliases
 
@@ -90,7 +122,7 @@ fn main() {
     let half: Meters = 21;
     let whole: i32 = double(half);  // a `Distance` is an `i32`
     let home: Origin = Point::{ x = 0, y = whole };
-    println("whole:", whole, "over limit:", whole > limit, "home:", home);
+    println("whole:", whole, "over limit:", whole > limit, "home:", home.y);
 }
 ```
 

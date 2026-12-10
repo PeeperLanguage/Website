@@ -50,7 +50,7 @@ fn tens() -> [3]i32 {
 fn main() {
     let a = [3]i32{1, 2, 3};
     let b = [_]i64{4, 5};           // `_` counts the values
-    println("arrays:", a, b, a.len);
+    println("arrays:", a[0], b[1], a.len);
 
     let mut c = a;                  // a copy: `a` stays as it is
     c[0] = 9;
@@ -59,9 +59,9 @@ fn main() {
 
     let mut grid = [2][3]i32{[3]i32{1, 2, 3}, [3]i32{4, 5, 6}};
     grid[1][0] = 40;
-    println("nested:", grid, grid[1].len);
+    println("nested:", grid[1][0], grid[1].len);
 
-    println("passed:", sum(a), "returned:", tens());
+    println("passed:", sum(a), "returned:", tens()[2]);
 
     let mut total = 0;
     for value in a {                // each value, copied
@@ -74,7 +74,7 @@ fn main() {
     }
     println();
 
-    println("spread:", [_]i32{a..., 0, a...}, [5]i32{(0..4)..., 100});
+    println("spread:", [_]i32{a..., 0, a...}.len, [5]i32{(0..4)..., 100}[4]);
     let empty = [0]i32{};
     println("empty:", empty.len);
 }

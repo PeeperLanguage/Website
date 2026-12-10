@@ -1,5 +1,5 @@
 {
-  "title": "Arrays and structs",
+  "title": "Arrays, structs and enums",
   "icon": "Boxes",
-  "pages": ["arrays", "structs"]
+  "pages": ["arrays", "structs", "enums"]
 }

@@ -1,0 +1,162 @@
+---
+title: Enums and match
+description: Values that are one of a few cases, testing a case with is, and reading payloads with match.
+---
+
+## Enums
+
+ `enum` names a type whose value is one of its cases. A case can carry one
+ value, its payload, of any type. Use a struct for several values.
+
+ - `Shape::Empty` is a case without a payload.
+ - `Shape::Circle::(2)` gives a case its payload.
+ - `Shape::Box::{ width = 3, height = 4 }` builds a struct payload in place.
+
+ An enum value moves when it is assigned or passed, as a struct does.
+
+```peeper
+struct Size { width: i32, height: i32 }
+
+enum Shape {
+    Empty,
+    Circle: i32,
+    Box: Size,
+}
+```
+
+## is
+
+ `value is Enum::Case` is a `bool`: whether the value is that case. It reads
+ only the case: it does not move the value, and it does not read the payload.
+
+<Terminal run="auto">
+
+```peeper
+enum Light { Red, Yellow, Green }
+
+fn main() {
+    let light = Light::Green;
+    println("go:", light is Light::Green, "stop:", light is Light::Red);
+}
+```
+
+</Terminal>
+
+## match
+
+ `match` tries its arms in order and runs the block of the first one whose
+ pattern fits. A pattern is written the way the value is built:
+
+ | Pattern | Matches | Names |
+ | --- | --- | --- |
+ | `Case` | the case | nothing |
+ | `Case::(name)` | the case | `name`: the payload |
+ | `Case::(_)` | the case | nothing |
+ | `Case::{ a, b as c, .. }` | the case | a name per listed field of a struct payload |
+ | `Case::(Inner::Case)` | the case, whose payload is that case of its enum | what the inner pattern names |
+ | `_` | anything no arm before it matched | nothing |
+
+ In `Case::{ ... }`, each field is listed once, `b as c` names the field `b`
+ `c`, and `..` at the end leaves out the fields not listed.
+
+<Terminal run="auto">
+
+```peeper
+struct Size { width: i32, height: i32 }
+
+enum Shape {
+    Empty,
+    Circle: i32,
+    Box: Size,
+}
+
+fn area(shape: Shape) -> i32 {
+    match shape {
+        Shape::Circle::(radius) => {
+            return 3 * radius * radius;
+        }
+        Shape::Box::{ width, height as tall } => {
+            return width * tall;
+        }
+        Shape::Empty => {
+            return 0;
+        }
+    }
+}
+
+fn main() {
+    println("circle:", area(Shape::Circle::(2)));
+    println("box:", area(Shape::Box::{ width = 3, height = 4 }));
+    println("empty:", area(Shape::Empty));
+}
+```
+
+</Terminal>
+
+ Patterns nest: `Wrapped::One::(Shape::Circle::(r))` matches a `Wrapped`
+ holding a circle, and names its radius.
+
+<Terminal run="auto">
+
+```peeper
+enum Shape { Empty, Circle: i32 }
+
+enum Wrapped { Nothing, One: Shape }
+
+fn main() {
+    let wrapped = Wrapped::One::(Shape::Circle::(5));
+    match wrapped {
+        Wrapped::One::(Shape::Circle::(radius)) => {
+            println("a circle of radius", radius);
+        }
+        _ => {
+            println("something else");
+        }
+    }
+}
+```
+
+</Terminal>
+
+## Every case
+
+ A `match` must handle every case, or end with a `_` arm for the rest. The
+ error names each case left out, so a case added to an enum shows every
+ `match` that does not handle it yet. An arm that can never run, because the
+ arms before it already matched its case, is an error too.
+
+<Terminal run="auto">
+
+```peeper
+enum Light { Red, Yellow, Green }
+
+fn wait(light: Light) -> i32 {
+    match light {
+        Light::Red => {
+            return 30;
+        }
+        Light::Green => {
+            return 0;
+        }
+    }
+}
+
+fn main() {
+    println(wait(Light::Red));
+}
+```
+
+</Terminal>
+
+## Payloads that move
+
+ A name in a pattern takes the payload as `let` would: a number is copied,
+ and a value that moves moves. When it moves, the whole matched value moves
+ with it, so it is unset after the `match`, as after passing it to a
+ function.
+
+## Not supported yet
+
+ - Comparing enum values with `==`; `is` and `match` compare cases.
+ - Printing an enum value: print its payload's parts.
+ - An enum in a C function's signature.

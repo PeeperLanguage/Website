@@ -123,8 +123,8 @@ fn main() {
     let mut c = a;                  // a copy: `a` stays as it is
     c[0] = 9;
     bump(&mut c);
-    println("a:", a, "c:", c, "len:", c.len);
-    println("spread:", [_]i32{a..., 0, a...});
+    println("a:", a[0], "c:", c[0], "len:", c.len);
+    println("spread:", [_]i32{a..., 0, a...}.len);
 }
 ```
 
@@ -150,7 +150,7 @@ fn main() {
     let start = Point::{ y = 2, x = 1 };
     let end: Point = .{ x = 4, y = 6 };
     let line = Line::{ start = start, end = end };
-    println("line:", line);
+    println("line:", line.end.x - line.start.x);
     println("length:", length(line));   // `line` moves; it is unset now
 }
 ```

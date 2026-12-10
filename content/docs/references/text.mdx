@@ -32,7 +32,6 @@ fn main() {
     greet("Ada");
     let pet = Pet::{ name = "Rex", legs = 4 };
     println("field:", pet.name, pet.legs);
-    println(pet);
 
     let mut word = "a";
     word = "bcd";                   // the view changes, not the text
@@ -40,7 +39,7 @@ fn main() {
     println("returned:", pick(true), pick(false));
 
     let names = [3]&str{"x", "yz", ""};
-    println("array:", names, names[1].len);
+    println("array:", names[1], names[1].len);
 }
 ```
 

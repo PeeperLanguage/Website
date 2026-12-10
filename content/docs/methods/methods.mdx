@@ -21,7 +21,7 @@ fn Point::new(x: i32, y: i32) -> Point {
 
 fn main() {
     let origin = Point::new(0, 0);
-    println(origin);
+    println(origin.x, origin.y);
 }
 ```
 
@@ -45,7 +45,7 @@ fn Counter::bump(&mut self) {
 fn main() {
     let mut counter = Counter::{ value = 0 };
     counter.bump();
-    println(counter);
+    println(counter.value);
 }
 ```
 
@@ -80,7 +80,7 @@ fn main() {
     let view = &p;
     println("through a reference:", view.Sum());
     let q = p.Swapped();                        // `p` moves; it is unset now
-    println("swapped:", q, Point::New(3, 4).Swapped().Sum());
+    println("swapped:", q.x, q.y, Point::New(3, 4).Swapped().Sum());
 }
 ```
 

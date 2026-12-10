@@ -20,6 +20,7 @@
     { "include": "#struct_literal_type" },
     { "include": "#builtin_types" },
     { "include": "#function_call" },
+    { "include": "#path_value" },
     { "include": "#scoped_identifier" },
     { "include": "#operators" },
     { "include": "#punctuation" }
@@ -51,13 +52,17 @@
           "begin": "\"",
           "end": "\"",
           "name": "string.quoted.double.peeper",
-          "patterns": [{ "include": "#string_escapes" }]
+          "patterns": [
+            { "include": "#string_escapes" }
+          ]
         },
         {
           "begin": "c\"",
           "end": "\"",
           "name": "string.quoted.double.c.peeper",
-          "patterns": [{ "include": "#string_escapes" }]
+          "patterns": [
+            { "include": "#string_escapes" }
+          ]
         }
       ]
     },
@@ -92,7 +97,7 @@
     "keywords": {
       "patterns": [
         {
-          "match": "\\b(import|type|fn|struct|enum|union|error|if|else|match|for|break|continue|return|catch|orelse|as|defer|panic|unsafe|const|let|mut|in|is|with|comptime|move|iface|from|where)\\b",
+          "match": "\\b(import|type|fn|struct|enum|union|error|if|else|match|for|break|continue|return|catch|orelse|as|defer|panic|unsafe|const|let|mut|in|is|comptime|move|iface|from|where)\\b",
           "name": "keyword.control.peeper"
         },
         {
@@ -177,7 +182,10 @@
       ]
     },
     "type_path": {
-      "patterns": [{ "include": "#scoped_identifier" }, { "include": "#operators" }]
+      "patterns": [
+        { "include": "#scoped_identifier" },
+        { "include": "#operators" }
+      ]
     },
     "type_name": {
       "patterns": [
@@ -245,6 +253,10 @@
           ]
         }
       }
+    },
+    "path_value": {
+      "comment": "Shape::Circle::(2): the name given a value is a case, not a type.",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*::\\s*\\()"
     },
     "scoped_identifier": {
       "match": "\\b([A-Z][A-Za-z0-9_]*)::",

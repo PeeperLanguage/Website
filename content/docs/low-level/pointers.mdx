@@ -7,7 +7,7 @@ description: Unchecked pointers for low-level code.
  they are for C and low-level code.
 
  - `@x` takes an address.
- - `.*` reads or writes through a pointer.
+ - `.*` reads or writes through a pointer, only in [`unsafe`](#unsafe) code.
  - `none` is the null pointer.
 
  Any `*T` passes as a `rawptr` without a cast.
@@ -16,17 +16,17 @@ description: Unchecked pointers for low-level code.
 
 ```peeper
 fn read_twice(pp: **i32) -> i32 {
-    return pp.*.*;                  // through two levels
+    unsafe return pp.*.*;           // through two levels
 }
 
 fn keep(slot: *rawptr, p: rawptr) {
-    slot.* = p;                     // an untyped pointer, written through a pointer
+    unsafe slot.* = p;              // an untyped pointer, written through a pointer
 }
 
 fn main() {
     let mut n = 7;
     let p = @n;                     // `*i32`
-    p.* = p.* + 1;                  // n is 8
+    unsafe p.* = p.* + 1;           // n is 8
     let mut q = p;
     let total = read_twice(@q);     // 8; `@q` is `**i32`
 
@@ -37,6 +37,52 @@ fn main() {
     }
 
     println("n:", n, "total:", total);
+}
+```
+
+</Terminal>
+
+## unsafe
+
+ Two things can break memory, so each is allowed only in `unsafe` code:
+
+ - following a raw pointer: `p.*`, a field `p.x`, a method `p.Get()`, an
+   index `p[i]`;
+ - calling an [`extern`](/docs/low-level/c-functions) function or an
+   `unsafe fn`.
+
+ Taking an address with `@x`, casting a pointer and comparing it with `none`
+ read no memory, so they need no mark.
+
+ `unsafe` marks the one statement after it. That statement can be a block,
+ and a `let` after `unsafe` keeps its name for the rest of the block.
+
+ A function whose callers must keep a promise the compiler cannot check is
+ an `unsafe fn`, and each call to it is marked. Its body still marks its own
+ unsafe lines.
+
+<Terminal run="auto">
+
+```peeper
+unsafe fn fill(place: *i32, value: i32) {
+    unsafe place.* = value;
+}
+
+fn swap(a: *i32, b: *i32) {
+    unsafe {
+        let kept = a.*;
+        a.* = b.*;
+        b.* = kept;
+    }
+}
+
+fn main() {
+    let mut x = 1;
+    let mut y = 2;
+    swap(@x, @y);
+    unsafe let seen = (@x).*;       // `seen` stays in scope
+    unsafe fill(@y, 10);
+    println("x:", x, "y:", y, "seen:", seen);
 }
 ```
 

@@ -222,6 +222,38 @@ fn main() {
 
 </Terminal>
 
+ An enum takes type parameters the same way. Its cases are written after its
+ type arguments: `Result::<i32>::Ok::(5)`.
+
+<Terminal run="auto">
+
+```peeper
+enum Result<T> {
+    Ok: T,
+    Failed,
+}
+
+fn half(n: i32) -> Result<i32> {
+    if n % 2 == 1 {
+        return Result::<i32>::Failed;
+    }
+    return Result::<i32>::Ok::(n / 2);
+}
+
+fn main() {
+    match half(10) {
+        Result::<i32>::Ok::(value) => {
+            println("half:", value);
+        }
+        Result::<i32>::Failed => {
+            println("odd");
+        }
+    }
+}
+```
+
+</Terminal>
+
 ## Not supported yet
 
  - Calling a function through a type parameter: `T::Area`.
