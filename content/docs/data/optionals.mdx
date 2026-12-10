@@ -1,0 +1,245 @@
+---
+title: Optionals
+description: Values that may be missing, with ?T, none, orelse and match.
+---
+
+## ?T
+
+ `?T` is a value that holds a `T` or holds nothing, written `none`. A
+ function whose result may be missing returns one: a search that finds
+ nothing, a lookup without an entry.
+
+ - Where a `?T` is expected, a `T` is one that holds it: `return i;` in a
+   function returning `?usize`, `let small: ?u8 = 200;`.
+ - `none` takes its type from where it is used, so `let p: ?i32 = none;`
+   works, and `let p = none;` does not.
+ - An optional moves or copies as its `T` does.
+
+ The `T` inside is not used directly: take it out with `orelse` or `match`.
+
+## orelse
+
+ `value orelse fallback` is what `value` holds, or else `fallback`. The
+ fallback runs only when `value` is `none`.
+
+<Terminal run="auto">
+
+```peeper
+fn find(items: &[]i32, wanted: i32) -> ?usize {
+    for i in 0..items.len {
+        if items[i] == wanted {
+            return i;
+        }
+    }
+    return none;
+}
+
+fn main() {
+    let numbers = [4]i32{3, 8, 5, 8};
+    let at = find(&numbers, 5) orelse 99;
+    let missing = find(&numbers, 7) orelse 99;
+    println("5 is at", at, "and 7 at", missing);
+}
+```
+
+</Terminal>
+
+ The fallback can also be a block that leaves with `return`, `break`,
+ `continue` or `panic`. The value is then always there on the next line.
+
+<Terminal run="auto">
+
+```peeper
+fn half(n: i32) -> ?i32 {
+    if n % 2 == 1 {
+        return none;
+    }
+    return n / 2;
+}
+
+fn main() {
+    for n in 0..5 {
+        let h = half(n) orelse {
+            println(n, "is odd");
+            continue;
+        };
+        println("half of", n, "is", h);
+    }
+}
+```
+
+</Terminal>
+
+ `orelse` binds more loosely than every other operator, and a chain is
+ tried from the left: `a orelse b orelse 0` tries `a`, then `b`, then `0`.
+ Inside arithmetic or a comparison, put it in parentheses:
+ `1 + (half(8) orelse 0)`.
+
+<Terminal run="auto">
+
+```peeper
+fn half(n: i32) -> ?i32 {
+    if n % 2 == 1 {
+        return none;
+    }
+    return n / 2;
+}
+
+fn main() {
+    let first = half(3) orelse half(10) orelse 0;
+    let sum = 1 + (half(8) orelse 0);
+    println(first, sum);
+}
+```
+
+</Terminal>
+
+## match
+
+ `match` takes an optional apart with two patterns:
+
+ | Pattern | Matches | Names |
+ | --- | --- | --- |
+ | `none` | an optional that holds nothing | nothing |
+ | `?pattern` | an optional that holds a value the pattern matches | what the pattern names |
+
+ The pattern after `?` is any pattern: a name, `_`, `.{ fields }`, a case of
+ an enum, or another `?`. The same patterns work in an enum's payload:
+ `Case::(?n)`, `Case::(none)`.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+fn corner(near: bool) -> ?Point {
+    if near {
+        return .{ x = 1, y = 2 };
+    }
+    return none;
+}
+
+fn describe(maybe: ?Point) {
+    match maybe {
+        ?.{ x, y } => {
+            println("a point at", x, y);
+        }
+        none => {
+            println("no point");
+        }
+    }
+}
+
+fn main() {
+    describe(corner(true));
+    describe(corner(false));
+}
+```
+
+</Terminal>
+
+ As for an enum, a `match` must handle both `none` and a held value, or end
+ with `_`.
+
+<Terminal run="auto">
+
+```peeper
+fn wait(seconds: ?i32) -> i32 {
+    match seconds {
+        ?n => {
+            return n;
+        }
+    }
+}
+
+fn main() {
+    println(wait(5));
+}
+```
+
+</Terminal>
+
+## Through a reference
+
+ Through `&` or `&mut`, the optional stays where it is. `&maybe orelse ...`
+ gives a reference to what it holds, so the fallback is a reference too,
+ and a name in `match &maybe` is a reference into it.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+fn move_right(maybe: &mut ?Point) {
+    let at = maybe orelse {
+        return;
+    };
+    at.x += 10;
+}
+
+fn main() {
+    let mut corner: ?Point = Point::{ x = 1, y = 2 };
+    move_right(&mut corner);
+    move_right(&mut corner);
+    let spare = Point::{ x = 0, y = 0 };
+    let seen = &corner orelse &spare;
+    println("x is now", seen.x);
+    match &corner {
+        ?p => {
+            println("y is", p.y);
+        }
+        none => {}
+    }
+}
+```
+
+</Terminal>
+
+## Optionals of optionals
+
+ `??T` is an optional holding an optional, so the two kinds of nothing stay
+ apart: no first item, or a first item that is itself empty. `??n` matches
+ both levels holding a value, and `?none` an outer one holding `none`.
+
+<Terminal run="auto">
+
+```peeper
+fn first(items: &[]?i32) -> ??i32 {
+    if items.len == 0 {
+        return none;
+    }
+    return items[0];
+}
+
+fn show(found: ??i32) {
+    match found {
+        ??n => {
+            println("first is", n);
+        }
+        ?none => {
+            println("first is empty");
+        }
+        none => {
+            println("no items");
+        }
+    }
+}
+
+fn main() {
+    let some = [2]?i32{7, none};
+    let empty = [1]?i32{none};
+    show(first(&some));
+    show(first(&empty));
+    show(first(&some[0..0]));
+}
+```
+
+</Terminal>
+
+## Not supported yet
+
+ - Comparing an optional with `==`, including `== none`; use `match` or
+   `orelse`.
+ - Printing an optional: print what it holds.
+ - `is` on an optional; `is` tests enum cases.
+ - An optional in a C function's signature.
