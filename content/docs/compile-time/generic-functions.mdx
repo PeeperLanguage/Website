@@ -61,7 +61,8 @@ fn main() {
 
  `Max::<f64>(1, 2.5)` names the types after `::`, one for each type
  parameter, in order. Every argument then converts to them. A function whose
- parameters do not name `T` needs this form. Without `::`, `<` and `>`
+ parameters do not name `T` needs this form. A method takes them the same
+ way, after its name: `point.Pick::<f64>(1, 2.5)`. Without `::`, `<` and `>`
  compare, as anywhere else in an expression.
 
 <Terminal run="auto">
@@ -78,9 +79,20 @@ fn Zero<T>() -> T {
     return 0;
 }
 
+struct Point { x: i32 }
+
+fn Point::Pick<T>(&self, a: T, b: T) -> T {
+    if self.x > 0 {
+        return a;
+    }
+    return b;
+}
+
 fn main() {
     let count = 4;
     println(Max::<f64>(1, 2.5), Zero::<u8>(), count < 10);
+    let point = Point::{ x = 1 };
+    println(point.Pick::<f64>(1, 2.5));
 }
 ```
 
@@ -257,6 +269,5 @@ fn main() {
 ## Not supported yet
 
  - Calling a function through a type parameter: `T::Area`.
- - Type arguments on a method call: `point.With::<f64>(2)`.
  - A generic function as a value: `let f = Max::<i32>;`.
  - Type parameters on a C function, or on a method an interface lists.

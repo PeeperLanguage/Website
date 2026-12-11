@@ -14,6 +14,9 @@ description: Values that may be missing, with ?T, none, orelse and match.
  - `none` takes its type from where it is used, so `let p: ?i32 = none;`
    works, and `let p = none;` does not.
  - An optional moves or copies as its `T` does.
+ - `==` compares two optionals, or one with a value or `none`:
+   `maybe == none`, `maybe == 5`, when `T` compares
+   ([conditions](/docs/basics/conditions)).
 
  The `T` inside is not used directly: take it out with `orelse` or `match`.
 
@@ -239,8 +242,6 @@ fn main() {
 
 ## Not supported yet
 
- - Comparing an optional with `==`, including `== none`; use `match` or
-   `orelse`.
  - Printing an optional: print what it holds.
  - `is` on an optional; `is` tests enum cases.
  - An optional in a C function's signature.

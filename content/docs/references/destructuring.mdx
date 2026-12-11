@@ -6,19 +6,20 @@ description: Taking structs, arrays, tuples and enum payloads apart into names, 
  Destructuring gives names to the parts of a value in one step: the fields of
  a struct with `let .{ }`, the elements of an array with `let [ ]`, the parts
  of a tuple with `let ( )`, and the payload of an enum case with a `match`
- pattern. Each part is matched by a pattern of its own, so patterns go
- inside each other.
+ pattern. In a `let`, each part is a name, `_`, or another of these shapes,
+ so shapes go inside each other. A `match` arm takes the same shapes and
+ can also test values and cases inside them.
 
 ## Structs
 
  `let .{ x, y } = point;` declares a local for each listed field, named like
- the field. `y as height` gives the field another name. After `as` goes any
- pattern, so `start as .{ x, y }` takes that field apart too, and
- `y as _` skips it.
+ the field. `y as height` gives the field another name. After `as` goes a
+ name, `_` or another shape, so `start as .{ x, y }` takes that field apart
+ too, and `y as _` skips it.
 
  - Each field is listed once.
- - `..` at the end leaves out the fields not listed. Without it, every field
-   must be listed.
+ - `...` leaves out the fields not listed. Without it, every field must be
+   listed.
 
 <Terminal run="auto">
 
@@ -28,14 +29,14 @@ struct Point { x: i32, y: i32 }
 fn main() {
     let point = Point::{ x = 1, y = 2 };
     let .{ x, y as height } = point;
-    let .{ y, .. } = point;
+    let .{ y, ... } = point;
     println("x:", x, "height:", height, "y:", y);
 }
 ```
 
 </Terminal>
 
- A field that is left out of a struct without `..` is an error that names
+ A field that is left out of a struct without `...` is an error that names
  it:
 
 <Terminal run="auto">
@@ -102,8 +103,9 @@ fn main() {
  name declares a local.
 
  - `_` skips an element.
- - `...` at the end leaves out the elements after the ones listed. Without
-   it, every element must be listed.
+ - One `...` leaves out the elements it stands for: `[first, ...]`,
+   `[..., last]`, `[first, ..., last]`. Without it, every element must be
+   listed.
 
  Elements are taken as fields are: a number is copied, a value that moves
  moves the whole array, and through a reference each name is a reference
@@ -117,7 +119,7 @@ struct Point { x: i32, y: i32 }
 fn main() {
     let numbers = [1, 2, 3, 4];
     let [first, second, ...] = numbers;
-    let [_, _, _, last] = numbers;
+    let [..., last] = numbers;
     println("first:", first, "second:", second, "last:", last);
 
     let points = [Point::{ x = 1, y = 2 }, .{ x = 3, y = 4 }];
@@ -151,9 +153,9 @@ fn main() {
 ## Tuples
 
  `let (a, b) = pair;` matches each part of a [tuple](/docs/data/tuples), in
- order, as `[ ]` matches an array's elements: `_` skips a part, a last
- `...` leaves out the parts after the ones listed, and the parts are copied
- or moved as an array's elements are.
+ order, as `[ ]` matches an array's elements: `_` skips a part, one `...`
+ leaves out the parts it stands for, first, between or last, and the parts
+ are copied or moved as an array's elements are.
 
 <Terminal run="auto">
 
@@ -165,8 +167,9 @@ fn divide(a: i32, b: i32) -> (i32, i32) {
 fn main() {
     let (quotient, remainder) = divide(17, 5);
     let (first, ...) = (1, 2, 3);
+    let (..., last) = (1, 2, 3);
     let (_, (inner, _)) = (0, (4, 5));
-    println(quotient, remainder, first, inner);
+    println(quotient, remainder, first, last, inner);
 }
 ```
 
@@ -178,7 +181,7 @@ fn main() {
 
  - `Case::(name)` names the payload, and `Case::(a, b)` the parts of a
    tuple payload.
- - `Case::{ a, b as c, .. }` names the fields of a struct payload, by the
+ - `Case::{ a, b as c, ... }` names the fields of a struct payload, by the
    rules above. `Case::(.{ ... })` is the same pattern.
  - `Case::(Inner::Case::(name))` matches a payload that is a case of
    another enum, and names that one's payload.
@@ -228,9 +231,10 @@ fn main() {
 
 ## Patterns inside patterns
 
- Every part of a pattern is a pattern, whatever holds it: a field after
- `as`, an array's element, a tuple's part, a case's payload, or what `?`
- holds.
+ Every part of a shape is a name, `_` or a shape, whatever holds it: a
+ field after `as`, an array's element, or a tuple's part. In a `match` arm,
+ every part can also be any pattern `match` takes, a case's payload and what
+ `?` holds included.
 
 <Terminal run="auto">
 
@@ -280,8 +284,24 @@ fn main() {
 
 </Terminal>
 
- `let` takes apart every value, so a pattern that can fail to match is an
- error there:
+ A `let` only takes a value apart, so it cannot fail. Each name there is a
+ new local, even where a `const` has that name:
+
+<Terminal run="auto">
+
+```peeper
+const a: i32 = 7;
+
+fn main() {
+    let (a, b) = (1, 2);
+    println(a, b);
+}
+```
+
+</Terminal>
+
+ A value or a case in a `let` would test the value, which only `match`
+ does, so it is an error:
 
 <Terminal run="auto">
 
@@ -319,12 +339,12 @@ fn grow(point: &mut Point) {
 fn main() {
     let mut point = Point::{ x = 1, y = 2 };
     grow(&mut point);
-    let .{ x, .. } = &point;        // `x` is a `&i32`
+    let .{ x, ... } = &point;       // `x` is a `&i32`
     println("grown:", x.*, point.y);
 
     let shape = Shape::Dot::(point);
     match &shape {
-        Shape::Dot::{ x, .. } => {
+        Shape::Dot::{ x, ... } => {
             println("dot at x", x.*);
         }
         Shape::Empty => {
@@ -348,6 +368,5 @@ fn main() {
 ## Not supported yet
 
  - Taking apart a slice: its length is known only when the program runs.
- - A case pattern in `let`: `let Shape::Dot::(p) = shape;`. Use `match`.
  - Knowing that arms with values inside cover every value: `(n, true)` and
    `(n, false)` together still need a last `_` arm.

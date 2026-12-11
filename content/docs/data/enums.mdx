@@ -56,13 +56,13 @@ fn main() {
  | `Case::(_)` | the case | nothing |
  | `Case::(3)` | the case, whose payload equals `3` | nothing |
  | `Case::(a, b)` | the case | a name per part of a tuple payload |
- | `Case::{ a, b as c, .. }` | the case | a name per listed field of a struct payload |
+ | `Case::{ a, b as c, ... }` | the case | a name per listed field of a struct payload |
  | `Case::(Inner::Case)` | the case, whose payload is that case of its enum | what the inner pattern names |
 
  The pattern of a payload is any pattern `match` takes.
 
  In `Case::{ ... }`, each field is listed once, `b as c` names the field `b`
- `c`, and `..` at the end leaves out the fields not listed. The
+ `c`, and `...` leaves out the fields not listed. The
  [Destructuring](/docs/references/destructuring) page shows every form.
 
 <Terminal run="auto">

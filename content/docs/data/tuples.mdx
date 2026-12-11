@@ -21,7 +21,9 @@ let nested = ((1, 2), 3);       // nested.0.1 is 2
 ```
 
  A tuple copies when every part copies, as numbers do. Otherwise it moves,
- as a struct does. A function returns several values as one tuple.
+ as a struct does. A function returns several values as one tuple. `==`
+ compares two tuples part by part, as
+ [conditions](/docs/basics/conditions) describes.
 
 <Terminal run="auto">
 
@@ -36,6 +38,7 @@ fn main() {
     let pair = (1, true);
     let wide: (i64, u8) = (2, 3);       // the type gives each part's type
     println("parts:", pair.0, pair.1, wide.0 + 5);
+    println("equal:", pair == (1, true), pair != (2, true));
 
     let (quotient, remainder) = divide(17, 5);
     println("divide:", quotient, remainder);
@@ -77,6 +80,5 @@ fn main() {
 ## Not supported yet
 
  - A tuple of one part, or of none.
- - Comparing tuples with `==`; `match` compares their parts.
  - Printing a tuple: print its parts.
  - A tuple in a C function's signature.

@@ -9,6 +9,11 @@ description: if and else, bool operators, and values set on each path.
  `!=` give one. `&&` and `||` skip their right side when the left side already
  decides the answer, and `!` negates.
 
+ `==` and `!=` compare numbers, `bool` values and raw pointers, and
+ tuples, arrays and optionals whose every part compares, part by part. A
+ float that is NaN is not equal to itself, inside a tuple too. Structs,
+ enums and text do not compare with `==`; compare their parts.
+
 <Terminal run="auto">
 
 ```peeper
