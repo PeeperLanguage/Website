@@ -47,7 +47,7 @@ fn Swap<T>(a: &mut T, b: &mut T) {
 }
 
 fn main() {
-    let words = [2]&str{"hello", "world"};
+    let words = ["hello", "world"];
     let mut x = 1;
     let mut y = 2;
     Swap(&mut x, &mut y);
@@ -158,7 +158,7 @@ where
 }
 
 fn main() {
-    let numbers = [3]i32{1, 2, 3};
+    let numbers = [1, 2, 3];
     println(Sum(&numbers), Double(&Square::{ side = 3.0 }));
     Repeat(3, "ab");
 }

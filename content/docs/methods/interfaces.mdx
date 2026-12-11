@@ -114,7 +114,7 @@ fn total(shapes: &[]&Shape) -> f64 {
 fn main() {
     let square = Square::{ side = 2.0 };
     let circle = Circle::{ radius = 1.0 };
-    let shapes = [2]&Shape{ &square, &circle };
+    let shapes: [2]&Shape = [&square, &circle];
     println("total:", total(&shapes), "first:", shapes[0].Area());
 }
 ```

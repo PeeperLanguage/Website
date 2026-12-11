@@ -126,11 +126,11 @@ fn main() {
     let b = 2;
     let c = 3;
     let pair = Pair::{ first = &a, second = &b };
-    let refs = [2]&i32{ &a, &b };
+    let refs: [2]&i32 = [&a, &b];
     a = 5;                              // only `pair.first` and `refs[0]` point at `a`
     println("second:", pair.second.*, "refs[1]:", refs[1].*);
 
-    let mut more = [2]&i32{ &a, &b };
+    let mut more: [2]&i32 = [&a, &b];
     more[0] = &c;                       // element 0 points at `c` now
     a = 6;
     println("more:", more[0].*, more[1].*, "a:", a);
@@ -149,7 +149,7 @@ fn main() {
 fn main() {
     let mut a = 1;
     let b = 2;
-    let refs = [2]&i32{ &a, &b };
+    let refs: [2]&i32 = [&a, &b];
     let at: usize = 1;
     a = 5;
     println(refs[at].*);

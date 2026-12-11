@@ -21,8 +21,8 @@ fn At(const T: type, list: &[]T, index: usize) -> &T in list {
 }
 
 fn main() {
-    let numbers = [3]i64{10, 20, 30};
-    let points = [2]Point{Point::{ x = 1, y = 2 }, Point::{ x = 3, y = 4 }};
+    let numbers: [3]i64 = [10, 20, 30];
+    let points = [Point::{ x = 1, y = 2 }, .{ x = 3, y = 4 }];
     println(At(i64, &numbers, 2).*, At(Point, &points, 1).x);
 }
 ```

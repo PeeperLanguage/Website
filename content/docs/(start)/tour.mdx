@@ -119,12 +119,12 @@ fn bump(values: &mut [3]i32) {      // changes the caller's array
 }
 
 fn main() {
-    let a = [3]i32{1, 2, 3};
+    let a = [1, 2, 3];
     let mut c = a;                  // a copy: `a` stays as it is
     c[0] = 9;
     bump(&mut c);
     println("a:", a[0], "c:", c[0], "len:", c.len);
-    println("spread:", [_]i32{a..., 0, a...}.len);
+    println("spread:", [a..., 0, a...].len);
 }
 ```
 
@@ -190,7 +190,7 @@ stops the program with exit code 101 and says where.
 
 ```peeper
 fn main() {
-    let values = [3]i32{4, 8, 15};
+    let values = [4, 8, 15];
     for i in 0..4 {
         println("value:", values[i]);
     }

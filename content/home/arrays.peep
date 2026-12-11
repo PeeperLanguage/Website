@@ -11,11 +11,11 @@ fn show(label: &str, values: &[]i32) {  // any length: a slice
 }
 
 fn main() {
-    let a = [3]i32{1, 2, 3};
+    let a = [1, 2, 3];
     let mut c = a;                  // a copy: `a` stays as it is
     c[0] = 9;
     bump(&mut c);
     show("a:", &a);
     show("c:", &c);
-    show("spread:", &[_]i32{a..., 0, a...});
+    show("spread:", &[a..., 0, a...]);
 }

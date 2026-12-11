@@ -1,11 +1,11 @@
 ---
 title: Destructuring
-description: Taking structs and enum payloads apart into names, by value or through a reference.
+description: Taking structs, arrays and enum payloads apart into names, by value or through a reference.
 ---
 
  Destructuring gives names to the parts of a value in one step: the fields of
- a struct with `let .{ }`, and the payload of an enum case with a `match`
- pattern.
+ a struct with `let .{ }`, the elements of an array with `let [ ]`, and the
+ payload of an enum case with a `match` pattern.
 
 ## Structs
 
@@ -86,6 +86,57 @@ fn main() {
     let holder = Holder::{ point = .{ x = 5, y = 6 } };
     let .{ x, y } = holder.point;
     println("x:", x, "y:", y, "still here:", holder.point.x);
+}
+```
+
+</Terminal>
+
+## Arrays
+
+ `let [a, b, c] = values;` declares a local for each element, in order.
+
+ - `_` skips an element.
+ - `...` at the end leaves out the elements after the ones listed. Without
+   it, every element must be listed.
+
+ Elements are taken as fields are: a number is copied, a value that moves
+ moves the whole array, and through a reference each name is a reference
+ to its element. A `match` arm takes the same pattern.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+fn main() {
+    let numbers = [1, 2, 3, 4];
+    let [first, second, ...] = numbers;
+    let [_, _, _, last] = numbers;
+    println("first:", first, "second:", second, "last:", last);
+
+    let points = [Point::{ x = 1, y = 2 }, .{ x = 3, y = 4 }];
+    let [start, end] = points;      // `points` moves
+    println("width:", end.x - start.x);
+
+    let mut pair = [5, 6];
+    let [left, ...] = &mut pair;    // `left` is a `&mut i32`
+    left.* = 50;
+    println("pair:", pair[0], pair[1]);
+}
+```
+
+</Terminal>
+
+ Listing more elements than the array has, or fewer without `...`, is an
+ error that gives both counts:
+
+<Terminal run="auto">
+
+```peeper
+fn main() {
+    let numbers = [1, 2, 3];
+    let [a, b] = numbers;
+    println(a, b);
 }
 ```
 
@@ -196,6 +247,7 @@ fn main() {
 
 ## Not supported yet
 
- - Taking apart an array or a slice: `let .{ } = values` needs a struct.
+ - Taking apart a slice: its length is known only when the program runs.
+ - Taking an element apart inside the same pattern: `let [[a, b], c] = grid;`.
  - A case pattern in `let`: `let Shape::Dot::(p) = shape;`. Use `match`.
  - Taking a field apart inside the same pattern: `let .{ start: .{ x } } = line;`.
