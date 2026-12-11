@@ -1,0 +1,82 @@
+---
+title: Tuples
+description: Two or more values of any types in one value, read by position.
+---
+
+## Tuples
+
+ `(A, B)` is a tuple type: a value of type `A`, then one of type `B`. A tuple
+ has two or more parts, and `(a, b)` makes one.
+
+ - Where a tuple type is expected, each part takes its type from it.
+ - Elsewhere, each part has its value's own type, as `let` would give it.
+ - `t.0` reads the first part, `t.1` the second, and `t.0.1` a part of a
+   part.
+ - `(a)` with one value only groups it, as in `(a + b) * c`.
+
+```peeper
+let pair = (1, true);           // a (i32, bool)
+let wide: (i64, u8) = (2, 3);   // the type gives each part's type
+let nested = ((1, 2), 3);       // nested.0.1 is 2
+```
+
+ A tuple copies when every part copies, as numbers do. Otherwise it moves,
+ as a struct does. A function returns several values as one tuple.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+
+fn divide(a: i32, b: i32) -> (i32, i32) {
+    return (a / b, a % b);
+}
+
+fn main() {
+    let pair = (1, true);
+    let wide: (i64, u8) = (2, 3);       // the type gives each part's type
+    println("parts:", pair.0, pair.1, wide.0 + 5);
+
+    let (quotient, remainder) = divide(17, 5);
+    println("divide:", quotient, remainder);
+
+    let nested = ((1, 2), 3);
+    println("nested:", nested.0.1);
+
+    let mut copy = wide;                // numbers only: a copy
+    copy.0 = 20;
+    println("copy:", wide.0, copy.0);
+
+    let held = (Point::{ x = 1, y = 2 }, 7);
+    let moved = held;                   // holds a struct: it moves
+    println("moved:", moved.0.x, moved.1);
+}
+```
+
+</Terminal>
+
+ A part that the tuple does not have is an error that gives the parts it
+ has:
+
+<Terminal run="auto">
+
+```peeper
+fn main() {
+    let pair = (1, 2);
+    println(pair.2);
+}
+```
+
+</Terminal>
+
+ `let (a, b) = pair;` and `match` take a tuple apart:
+ [destructuring](/docs/references/destructuring#tuples) shows how. An enum
+ case whose payload is a tuple is written `Case::(a, b)`, in a value and in
+ a pattern.
+
+## Not supported yet
+
+ - A tuple of one part, or of none.
+ - Comparing tuples with `==`; `match` compares their parts.
+ - Printing a tuple: print its parts.
+ - A tuple in a C function's signature.

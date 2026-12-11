@@ -6,11 +6,13 @@ description: Values that are one of a few cases, testing a case with is, and rea
 ## Enums
 
  `enum` names a type whose value is one of its cases. A case can carry one
- value, its payload, of any type. Use a struct for several values.
+ value, its payload, of any type. Use a struct or a
+ [tuple](/docs/data/tuples) for several values.
 
  - `Shape::Empty` is a case without a payload.
  - `Shape::Circle::(2)` gives a case its payload.
  - `Shape::Box::{ width = 3, height = 4 }` builds a struct payload in place.
+ - `Case::(3, 4)` gives a case whose payload is a tuple its parts.
 
  An enum value moves when it is assigned or passed, as a struct does.
 
@@ -53,6 +55,7 @@ fn main() {
  | `Case::(name)` | the case | `name`: the payload |
  | `Case::(_)` | the case | nothing |
  | `Case::(3)` | the case, whose payload equals `3` | nothing |
+ | `Case::(a, b)` | the case | a name per part of a tuple payload |
  | `Case::{ a, b as c, .. }` | the case | a name per listed field of a struct payload |
  | `Case::(Inner::Case)` | the case, whose payload is that case of its enum | what the inner pattern names |
 

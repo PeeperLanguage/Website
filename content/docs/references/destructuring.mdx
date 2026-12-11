@@ -1,16 +1,20 @@
 ---
 title: Destructuring
-description: Taking structs, arrays and enum payloads apart into names, by value or through a reference.
+description: Taking structs, arrays, tuples and enum payloads apart into names, by value or through a reference.
 ---
 
  Destructuring gives names to the parts of a value in one step: the fields of
- a struct with `let .{ }`, the elements of an array with `let [ ]`, and the
- payload of an enum case with a `match` pattern.
+ a struct with `let .{ }`, the elements of an array with `let [ ]`, the parts
+ of a tuple with `let ( )`, and the payload of an enum case with a `match`
+ pattern. Each part is matched by a pattern of its own, so patterns go
+ inside each other.
 
 ## Structs
 
  `let .{ x, y } = point;` declares a local for each listed field, named like
- the field. `y as height` gives the field another name.
+ the field. `y as height` gives the field another name. After `as` goes any
+ pattern, so `start as .{ x, y }` takes that field apart too, and
+ `y as _` skips it.
 
  - Each field is listed once.
  - `..` at the end leaves out the fields not listed. Without it, every field
@@ -54,8 +58,9 @@ fn main() {
  that moves moves. When one named field moves, the whole struct moves with
  it, as when it is passed to a function.
 
- A field is named, not taken apart further. A second `let` takes a struct
- field apart.
+ A named field is taken apart by a second `let`, as here, or in place by
+ a pattern after `as`, as [patterns inside patterns](#patterns-inside-patterns)
+ shows.
 
 <Terminal run="auto">
 
@@ -93,7 +98,8 @@ fn main() {
 
 ## Arrays
 
- `let [a, b, c] = values;` declares a local for each element, in order.
+ `let [a, b, c] = values;` matches each element, in order, by a pattern: a
+ name declares a local.
 
  - `_` skips an element.
  - `...` at the end leaves out the elements after the ones listed. Without
@@ -142,11 +148,36 @@ fn main() {
 
 </Terminal>
 
+## Tuples
+
+ `let (a, b) = pair;` matches each part of a [tuple](/docs/data/tuples), in
+ order, as `[ ]` matches an array's elements: `_` skips a part, a last
+ `...` leaves out the parts after the ones listed, and the parts are copied
+ or moved as an array's elements are.
+
+<Terminal run="auto">
+
+```peeper
+fn divide(a: i32, b: i32) -> (i32, i32) {
+    return (a / b, a % b);
+}
+
+fn main() {
+    let (quotient, remainder) = divide(17, 5);
+    let (first, ...) = (1, 2, 3);
+    let (_, (inner, _)) = (0, (4, 5));
+    println(quotient, remainder, first, inner);
+}
+```
+
+</Terminal>
+
 ## Enum payloads
 
  A [`match`](/docs/basics/match) arm takes a case's payload apart:
 
- - `Case::(name)` names the payload.
+ - `Case::(name)` names the payload, and `Case::(a, b)` the parts of a
+   tuple payload.
  - `Case::{ a, b as c, .. }` names the fields of a struct payload, by the
    rules above. `Case::(.{ ... })` is the same pattern.
  - `Case::(Inner::Case::(name))` matches a payload that is a case of
@@ -190,6 +221,75 @@ fn main() {
     println("circle:", area(Layer::Shown::(Shape::Circle::(2))));
     println("box:", area(Layer::Shown::(Shape::Box::{ width = 3, height = 4 })));
     println("hidden:", area(Layer::Hidden));
+}
+```
+
+</Terminal>
+
+## Patterns inside patterns
+
+ Every part of a pattern is a pattern, whatever holds it: a field after
+ `as`, an array's element, a tuple's part, a case's payload, or what `?`
+ holds.
+
+<Terminal run="auto">
+
+```peeper
+struct Point { x: i32, y: i32 }
+struct Line { start: Point, end: Point }
+
+fn main() {
+    let line = Line::{ start = .{ x = 0, y = 0 }, end = .{ x = 3, y = 4 } };
+    let .{ start as .{ x as x0, y as y0 }, end as .{ x, y } } = line;
+    println("width:", x - x0, "height:", y - y0);
+
+    let pairs = [(1, 10), (2, 20), (3, 30)];
+    let [(first, _), (_, second), ...] = pairs;
+    println("first:", first, "second:", second);
+}
+```
+
+</Terminal>
+
+ A value inside a pattern, as in `(0, y)`, matches only some values. A
+ `match` arm takes one:
+
+<Terminal run="auto">
+
+```peeper
+fn describe(point: (i32, i32)) {
+    match point {
+        (0, 0) => {
+            println("origin");
+        }
+        (0, y) => {
+            println("on the y axis at", y);
+        }
+        (x, _) => {
+            println("x is", x);
+        }
+    }
+}
+
+fn main() {
+    describe((0, 0));
+    describe((0, 5));
+    describe((3, 4));
+}
+```
+
+</Terminal>
+
+ `let` takes apart every value, so a pattern that can fail to match is an
+ error there:
+
+<Terminal run="auto">
+
+```peeper
+fn main() {
+    let pair = (0, 1);
+    let (0, b) = pair;
+    println(b);
 }
 ```
 
@@ -248,6 +348,6 @@ fn main() {
 ## Not supported yet
 
  - Taking apart a slice: its length is known only when the program runs.
- - Taking an element apart inside the same pattern: `let [[a, b], c] = grid;`.
  - A case pattern in `let`: `let Shape::Dot::(p) = shape;`. Use `match`.
- - Taking a field apart inside the same pattern: `let .{ start: .{ x } } = line;`.
+ - Knowing that arms with values inside cover every value: `(n, true)` and
+   `(n, false)` together still need a last `_` arm.
