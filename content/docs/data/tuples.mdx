@@ -1,23 +1,25 @@
 ---
 title: Tuples
-description: Two or more values of any types in one value, read by position.
+description: Values of any types in one value, read by position.
 ---
 
 ## Tuples
 
- `(A, B)` is a tuple type: a value of type `A`, then one of type `B`. A tuple
- has two or more parts, and `(a, b)` makes one.
+ `(A, B)` is a tuple type: a value of type `A`, then one of type `B`, and
+ `(a, b)` makes one. A `,` after one value makes a tuple of one part: `(a,)`,
+ of type `(A,)`.
 
  - Where a tuple type is expected, each part takes its type from it.
  - Elsewhere, each part has its value's own type, as `let` would give it.
  - `t.0` reads the first part, `t.1` the second, and `t.0.1` a part of a
    part.
- - `(a)` with one value only groups it, as in `(a + b) * c`.
+ - `(a)` with one value and no `,` only groups it, as in `(a + b) * c`.
 
 ```peeper
 let pair = (1, true);           // a (i32, bool)
 let wide: (i64, u8) = (2, 3);   // the type gives each part's type
 let nested = ((1, 2), 3);       // nested.0.1 is 2
+let single = (5,);              // a (i32,): single.0 is 5
 ```
 
  A tuple copies when every part copies, as numbers do. Otherwise it moves,
@@ -79,6 +81,6 @@ fn main() {
 
 ## Not supported yet
 
- - A tuple of one part, or of none.
+ - A tuple of no parts, `()`.
  - Printing a tuple: print its parts.
  - A tuple in a C function's signature.
