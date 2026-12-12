@@ -6,7 +6,10 @@ description: Stopping the program with panic, and the checks made while it runs.
 ## panic
 
  `panic "message"` stops the program with exit code 101 and writes the
- message. A path that ends in a panic needs no `return`.
+ message. A path that ends in a panic needs no `return`. Like `return`,
+ `break` and `continue`, a panic gives no value, so it fits where a value
+ of any type goes: `maybe orelse panic "empty"` (see
+ [Optionals](/docs/data/optionals)).
 
 <Terminal run>
 

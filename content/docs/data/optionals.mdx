@@ -47,8 +47,11 @@ fn main() {
 
 </Terminal>
 
- The fallback can also be a block that leaves with `return`, `break`,
- `continue` or `panic`. The value is then always there on the next line.
+ The fallback can also leave with `return`, `break`, `continue` or `panic`.
+ These are values of the type `never`: no value ever arrives from them, so
+ they fit where a value of any type goes. The value is then always there on
+ the next line. A block whose every way out leaves works the same:
+ `orelse { println(n, "is odd"); continue; }`.
 
 <Terminal run="auto">
 
@@ -62,10 +65,7 @@ fn half(n: i32) -> ?i32 {
 
 fn main() {
     for n in 0..5 {
-        let h = half(n) orelse {
-            println(n, "is odd");
-            continue;
-        };
+        let h = half(n) orelse continue;
         println("half of", n, "is", h);
     }
 }
