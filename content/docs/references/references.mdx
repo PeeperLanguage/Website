@@ -10,7 +10,8 @@ description: Borrowing with & and &mut, the rules the compiler checks, and retur
  - `x` must outlive every reference to it.
 
  `.*` is the value a reference points to. A field is read through a reference
- directly.
+ directly. `==` compares what two references point to
+ ([conditions](/docs/basics/conditions)).
 
 ```peeper
 fn shift(point: &mut Point, by: i32) {

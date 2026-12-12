@@ -10,7 +10,7 @@ description: Choosing a block by a value with patterns, and handling every value
 
  | Pattern | Matches | Names |
  | --- | --- | --- |
- | `0`, `-1`, `2.5`, `true` | a value equal to it, as `==` compares | nothing |
+ | `0`, `-1`, `2.5`, `true`, `"yes"` | a value equal to it, as `==` compares | nothing |
  | `Limit` | the value of the `const` named `Limit` | nothing |
  | `name` | any value | `name`: the value |
  | `_` | any value | nothing |
@@ -113,6 +113,5 @@ fn main() {
 
 ## Not supported yet
 
- - Text as a pattern: `==` does not compare `&str` values.
  - Character literals, `'a'` and `b'a'`, anywhere, so not in a pattern
    either.

@@ -11,6 +11,8 @@ description: Text in double quotes, the &str view, and its length.
 
  A `&str` is a value like a number: it goes in variables, parameters,
  results, struct fields, arrays and constants, and `println` writes it.
+ `==` and `!=` compare two by their bytes, and text in double quotes is a
+ [match](/docs/basics/match) pattern.
 
 <Terminal run="auto">
 
@@ -36,6 +38,7 @@ fn main() {
     let mut word = "a";
     word = "bcd";                   // the view changes, not the text
     println("lengths:", word.len, "héllo".len, "".len);
+    println("same:", word == "bcd", word != "a");
     println("returned:", pick(true), pick(false));
 
     let names = ["x", "yz", ""];
@@ -47,7 +50,7 @@ fn main() {
 
 ## Not supported yet
 
- - Comparing text with `==`, indexing it, or joining it with `+`.
+ - Indexing text, or joining it with `+`.
  - Text the program owns and can grow: there is no `string` type yet.
  - Passing a `&str` to a C function. C functions take `&cstr`, shown on the
    [C functions](/docs/low-level/c-functions) page.
@@ -57,7 +60,7 @@ fn main() {
 ```peeper
 fn main() {
     let s = "ab";
-    println(s == "ab");
+    println(s[0]);
 }
 ```
 

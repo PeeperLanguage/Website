@@ -44,7 +44,8 @@ let back = total(&numbers[4..]);        // a missing end is the length: 11
 ```
 
 `&numbers` turns into a `&[]i32` where one is expected. A slice index is
- checked against the count when the program runs.
+ checked against the count when the program runs. `==` compares two slices
+ by their count and elements ([conditions](/docs/basics/conditions)).
 
 <Terminal run="auto">
 

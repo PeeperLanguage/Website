@@ -6,8 +6,9 @@ description: C strings, calling the C library, and writing bytes to a file descr
 ## C strings
 
  `c"..."` is C text: its bytes end with a zero byte, as C functions expect.
- Its type is `&cstr`. `println` writes it like other text, but a `&cstr` and
- a `&str` are different types, and neither turns into the other.
+ Its type is `&cstr`. `println` writes it like other text, and `==` compares
+ two by their bytes up to the zero byte, but a `&cstr` and a `&str` are
+ different types, and neither turns into the other.
 
 <Terminal run="auto">
 

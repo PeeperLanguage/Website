@@ -8,7 +8,9 @@ description: const parameters that take a type or a value, and what the compiler
  `const T: type` is a parameter that takes a type. The call writes the type
  where a value would go, and the function uses `T` as a type. Each type a
  function is called with makes its own copy of the function, checked for
- that type.
+ that type. There, `&` and `*` after an array's lengths are operators, as
+ in `[7][0] & x`, so an array of references is written with its element in
+ parentheses: `size_of([2](&i32))`.
 
 <Terminal run="auto">
 
