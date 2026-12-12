@@ -11,12 +11,15 @@ description: Integers of any width, floats, how values widen, and casts with as.
  - `f32` and `f64` are floats.
 
  A literal takes the type it is used as, or the one its suffix names. `_` can
- separate digits.
+ separate digits. A float's digits after the `.` may be left out, `1.`,
+ unless a suffix follows: write `4.0f64` or `4f64`, as `4.f64` reads a field
+ of `4`.
 
 ```peeper
 let bits: u8 = 1u8 << 7;            // 128
 let big: i128 = 1i128 << 100;
 let odd: u24 = 0xFF_FFFF;           // hex, with `_` between digits
+let one = 1.;                       // 1.0, an f64
 ```
 
 ## Widening
