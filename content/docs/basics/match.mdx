@@ -1,12 +1,13 @@
 ---
 title: match
-description: Choosing a block by a value with patterns, and handling every value.
+description: Choosing a result with patterns and handling every possible value.
 ---
 
 ## match
 
- `match` takes a value of any type and tries its arms in order. It runs the
- block of the first arm whose pattern matches the value:
+ `match` tries its arms in order. The first pattern that matches determines
+ the result. Each arm can give an expression or a block. Separate expression
+ arms with commas. A comma after a block is optional.
 
  | Pattern | Matches | Names |
  | --- | --- | --- |
@@ -106,6 +107,30 @@ fn sign(n: i32) -> i32 {
 
 fn main() {
     println(sign(0));
+}
+```
+
+</Terminal>
+
+## Matching reference constants
+
+ A [reference constant](/docs/compile-time/constants#references-and-slices)
+ matches by the value it points to. Here `match` follows the outer reference
+ in `&&bool` and compares the remaining `&bool` with `Yes` and `No`.
+ Together they cover both possible values.
+
+<Terminal run="auto">
+
+```peeper
+const Yes: &bool = &true;
+const No: &bool = &false;
+
+fn digit(value: &&bool) -> i32 {
+    return match value { Yes => 1, No => 0 };
+}
+
+fn main() {
+    println(digit(&Yes), digit(&No));
 }
 ```
 

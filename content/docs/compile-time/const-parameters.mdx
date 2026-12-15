@@ -51,7 +51,9 @@ fn main() {
 
  `const n: i64` takes a value known while compiling, and the body uses it as a
  constant. The argument can be a literal, a constant, or a call that runs
- while compiling.
+ while compiling. A [constant](/docs/compile-time/constants#references-and-slices)
+ can hold a reference or slice, but a `const` parameter cannot take one.
+ Pass it to an ordinary parameter such as `list` in `At` above.
 
 <Terminal run="auto">
 

@@ -44,8 +44,30 @@ fn main() {
 
 ## Returning a reference
 
- A function can return a reference. `in` names the parameters it borrows from.
- Without `in`, the result borrows from every reference argument.
+ A function can return a shared reference or slice into
+ [constant data](/docs/compile-time/constants#references-and-slices).
+ A local variable only lasts until its scope ends. Returning a reference to
+ it leaves the caller with nothing to read, so the compiler rejects the
+ `return` below.
+
+<Terminal run="auto">
+
+```peeper
+fn local() -> &i32 {
+    let n = 7;
+    return &n;
+}
+
+fn main() {}
+```
+
+</Terminal>
+
+ When the result borrows from a parameter, `in` names the possible sources.
+ Without `in`, the caller treats a shared result as borrowing from every
+ reference or slice argument, even if the function returns a constant's
+ data. A mutable result needs a mutable source. An `extern` function
+ returning a reference or slice also needs a parameter to borrow from.
 
 ```peeper
 fn higher(score: &Score) -> &i32 in score {
